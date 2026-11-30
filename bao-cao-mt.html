@@ -1557,7 +1557,11 @@ dash.calc('so_rows', {
     const sku = new Map(coop_sku.map((s) => [s.ma_sku_coop, s])), ch = new Map(coop_ch.map((c) => [c.ma_ch, c]));
     const ngay = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
     const out = [];
+    // File Co.op cộng dồn từ đầu kỳ (VD 01–15/11 rồi 01–25/11): cùng ngày bắt đầu thì chỉ giữ file có ngày cuối mới nhất, không tách thành 2 kỳ
+    const denMoi = new Map();
+    for (const r of coop_ban) { const [tu, den] = r.ky.split('_'); if (!denMoi.has(tu) || den > denMoi.get(tu)) denMoi.set(tu, den); }
     for (const r of coop_ban) {
+      if (r.ky.split('_')[1] !== denMoi.get(r.ky.split('_')[0])) continue;
       const s = sku.get(r.sku) || {}, [tu, den] = r.ky.split('_'), sp = s.san_pham || r.sku, p = gia.get('Co.op|' + sp);
       out.push({ he_thong: 'Co.op', ky: r.ky, tu, den, so_ngay: ngay(tu, den), cua_hang: ((ch.get(r.ch) || {}).ten_ch || r.ch).replace(/\s-\s(BD|BN|LMX|MT|VT)$/, ''), khu_vuc: khuVuc('Co.op', (ch.get(r.ch) || {}).ten_ch || r.ch, (ch.get(r.ch) || {}).vung),
         brand: s.brand || 'Không rõ', san_pham: sp, sl: Number(r.sl_ban) || 0, ds: p ? (Number(r.sl_ban) || 0) * p : null, ton: Number(r.sl_ton) || 0, nhap: null });
@@ -1764,7 +1768,7 @@ function drawSO() {
   setText('so-ds', ty(r.ds));
   document.getElementById('so-ds-sub').textContent = (ht === 'Emart' ? 'Theo cột doanh số trong sheet Emart (giá sau khuyến mãi)' : 'Sản lượng × giá bán lẻ bảng giá') + (r.thieu_gia ? `; ${vi(r.thieu_gia)} dòng chưa có giá nên chưa tính` : '');
   setText('so-vao', !vaoTach ? '—' : r.vao == null ? 'Chưa có dữ liệu' : vi(r.vao));
-  document.getElementById('so-vao-sub').textContent = !vaoTach ? 'Số TVP giao vào chưa tách được theo khu vực' : r.vao == null ? '' : `${r.vao_nguon === 'TVP giao vào' ? 'TVP giao vào (sổ bán hàng)' : 'Hàng nhập tại các siêu thị được đếm'} · bán ra ÷ hàng vào: ${r.ban_vao == null ? '–' : vi(r.ban_vao, 2)}`;
+  document.getElementById('so-vao-sub').textContent = !vaoTach ? 'Số TVP giao vào chưa tách được theo khu vực' : r.vao == null ? '' : `${r.vao_nguon === 'TVP giao vào' ? 'TVP giao vào (sổ bán hàng)' : 'Hàng nhập tại các siêu thị được đếm'} · bán ra ÷ hàng vào: ${r.ban_vao == null ? '–' : vi(r.ban_vao, 2)}${r.vao ? ' · ' + (r.vao >= r.sl ? `vào nhiều hơn bán ra ${vi(r.vao - r.sl)}` : `bán ra nhiều hơn vào ${vi(r.sl - r.vao)}`) : ''}`;
   setText('so-ton', r.ton == null ? 'Chưa có dữ liệu' : vi(r.ton));
   document.getElementById('so-ton-sub').textContent = r.ton == null ? 'Hệ thống này chưa có số tồn' : `Bằng ${r.ngay_ton == null ? '–' : vi(r.ngay_ton, 1)} ngày bán (theo bình quân kỳ này)`;
   const lede = document.getElementById('so-lede'); lede.replaceChildren();
