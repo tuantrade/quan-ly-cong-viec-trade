@@ -2271,7 +2271,7 @@ main.addEventListener('click', e=>{
   if(t.dataset.done){ e.stopPropagation(); const [id,i]=t.dataset.done.split(':'); return updateStep(id,+i,'trangThai','xong'); }
   if(t.dataset.open){ selectedId=t.dataset.open; view='hoat-dong'; if(location.hash!=='#hoat-dong') location.hash='hoat-dong'; render(); window.scrollTo(0,0); return; }
   if(t.dataset.gop!=null) return gopTen(+t.dataset.gop);
-  if(t.dataset.delMember){ const em=t.dataset.delMember; return askConfirm('Xóa thành viên?', `${em} sẽ không còn xem và sửa được dữ liệu.`, 'Xóa', ()=>run('tv'+em,()=>sb.from('thanh_vien').delete().eq('email',em))); }
+  if(t.dataset.delMember){ const em=t.dataset.delMember; return askConfirm('Xóa thành viên?', `${em} sẽ không còn xem và sửa được dữ liệu.`, 'Xóa', ()=>run('tv'+em, async()=>{ const r=await sb.from('thanh_vien').delete().eq('email',em); if(!r.error){ members=members.filter(m=>m.email!==em); render(); } return r; })); }
   if(t.dataset.delstep!=null){ const i=+t.dataset.delstep; const a=acts.find(x=>x.id===selectedId); if(!a) return; const s=a.buoc[i];
     a.buoc.splice(i,1); choXoa.add(s.id); render();
     return toastHoanTac(`Đã xóa bước “${s.ten}”.`, ()=>{ choXoa.delete(s.id); a.buoc.splice(Math.min(i,a.buoc.length),0,s); render(); }, ()=>{ Promise.resolve(run('b'+s.id,()=>sb.from('buoc_cong_viec').delete().eq('id',s.id))).finally(()=>setTimeout(()=>choXoa.delete(s.id),3000)); }); }
@@ -2285,7 +2285,13 @@ main.addEventListener('click', e=>{
   if(act==='tao-qt'){ modal={type:'tpl', d:{ten:'',moTa:'',buoc:[{ten:'',vaiTro:'Trade MKT',moc:'bd',soNgay:-7,ketQua:'',nguoiLam:'',nguoiDuyet:''}]}}; renderModal(); }
   if(act==='them-tv'){ const ten=document.getElementById('mTen').value.trim(), em=document.getElementById('mEmail').value.trim().toLowerCase(), vt=document.getElementById('mRole').value;
     if(!ten||!/^\S+@\S+\.\S+$/.test(em)) return toast('Hãy nhập họ tên và email hợp lệ.');
-    run('tv'+em, async()=>{ must(await sb.from('thanh_vien').insert({email:em, ho_ten:ten, vai_tro:vt})); toast('Đã thêm '+ten); }); }
+    if(members.some(m=>m.email===em)) return toast('Email này đã có trong danh sách.');
+    t.disabled=true; t.textContent='Đang thêm…';
+    run('tv'+em, async()=>{ try{ must(await sb.from('thanh_vien').insert({email:em, ho_ten:ten, vai_tro:vt})); }
+      catch(e){ t.disabled=false; t.textContent='Thêm thành viên'; throw e; }
+      // hiện ngay người mới, không chờ tải lại toàn bộ dữ liệu (mất vài giây)
+      members=[...members, {email:em, ho_ten:ten, vai_tro:vt}].sort((x,y)=>String(x.ho_ten).localeCompare(String(y.ho_ten),'vi'));
+      render(); toast('Đã thêm '+ten); }); }
 });
 main.addEventListener('change', e=>{
   if(!authed) return;
