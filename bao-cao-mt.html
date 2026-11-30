@@ -152,10 +152,31 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     } else {
       dau = await sb.from(cfg.bang).select('*', { count:'exact', head:true }); if (dau.error) throw dau.error;
     }
-    var tong = dau.count || 0, trang = [];
-    for (var tu = 0; tu < tong; tu += 1000) trang.push(sb.from(cfg.bang).select(cfg.cot).order(cfg.thu_tu || 'id').range(tu, tu + 999));
-    var ra = await Promise.all(trang), rows = [];
-    ra.forEach(function(r){ if (r.error) throw r.error; rows.push.apply(rows, r.data); });
+    var tong = dau.count || 0, rows = [];
+    if ((cfg.thu_tu || 'id') === 'id' && tong > 3000) {
+      /* Bảng lớn (VD Co.op bán ra hơn 30.000 dòng): không tải kiểu "bỏ qua N dòng" (càng về cuối càng chậm, tải 30+ phần một lúc làm máy chủ hết giờ chờ).
+         Chia khoảng mã dòng (id) thành 4 luồng; mỗi luồng tải lần lượt 1000 dòng có id lớn hơn dòng cuối đã lấy. */
+      var bien = await Promise.all([ sb.from(cfg.bang).select('id').order('id').limit(1), sb.from(cfg.bang).select('id').order('id', { ascending:false }).limit(1) ]);
+      bien.forEach(function(r){ if (r.error) throw r.error; });
+      var idDau = (bien[0].data[0] || {}).id || 0, idCuoi = (bien[1].data[0] || {}).id || 0;
+      var coId = cfg.cot === '*' || /(^|,)\s*id\s*(,|$)/.test(cfg.cot), cot = coId ? cfg.cot : cfg.cot + ',id';
+      var soLuong = 4, buoc = Math.ceil((idCuoi - idDau + 1) / soLuong), luong = [];
+      for (var k = 0; k < soLuong; k++) luong.push((async function(tu, den){
+        var ra = [], sau = tu - 1;
+        for (;;) {
+          var r = await sb.from(cfg.bang).select(cot).gt('id', sau).lte('id', den).order('id').limit(1000);
+          if (r.error) throw r.error;
+          ra.push.apply(ra, r.data); if (r.data.length < 1000) return ra;
+          sau = r.data[r.data.length - 1].id;
+        }
+      })(idDau + k * buoc, Math.min(idCuoi, idDau + (k + 1) * buoc - 1)));
+      (await Promise.all(luong)).forEach(function(p){ rows.push.apply(rows, p); });
+      if (!coId) rows.forEach(function(x){ delete x.id; });
+    } else {
+      var trang = [];
+      for (var tu = 0; tu < tong; tu += 1000) trang.push(sb.from(cfg.bang).select(cfg.cot).order(cfg.thu_tu || 'id').range(tu, tu + 999));
+      (await Promise.all(trang)).forEach(function(r){ if (r.error) throw r.error; rows.push.apply(rows, r.data); });
+    }
     ds[id] = { status:'ok', data:rows };
     if (cfg.luu) khoGhi(khoa, { so:tong, cuoi:cuoi, rows:rows });
   }
