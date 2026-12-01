@@ -270,6 +270,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
 .sv-filters{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm)}
 .sv-loc-chung{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--cds-gap-md);padding:var(--cds-pad-md) var(--cds-pad-lg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius)}
 .sv-loc-chung select{min-width:14rem}
+.sv-loc-chung[hidden]{display:none}
 .sv-filters-sku{align-items:flex-end}
 .sv-filters-sku select{max-width:22rem}
 .sv-filter select:disabled{opacity:.6}
@@ -1080,7 +1081,7 @@ gEl.addEventListener('change', () => {
   gHt = gEl.value; try { localStorage.setItem('bcLocHeThong', gHt); } catch (e) {}
   document.getElementById('sku-ht').value = ''; dash.setParams({});
 });
-const LOC_TRANG = [['so-ht', 'Sell-out'], ['ss-ht', 'Sell-in & Sell-out'], ['bl-ht', 'Baseline'], ['wil-ht', 'Baseline Wil'], ['gia-ht', 'Giá bán']];
+const LOC_TRANG = [['ss-ht', 'Sell-in & Sell-out'], ['bl-ht', 'Baseline'], ['wil-ht', 'Baseline Wil'], ['gia-ht', 'Giá bán']];
 function dongBoLoc() {
   const si = dash.data('sellin');
   if (si.status === 'ok') {
@@ -2189,6 +2190,7 @@ function veSSChart(el, ds, chon, kyTen) {
 // ---------- tabs
 function showPage(id) {
   document.querySelectorAll('.sv-page').forEach((p) => { p.hidden = p.id !== id; });
+  document.querySelector('.sv-loc-chung').hidden = id === 'sell-out';   // Sell-out có ô chọn hệ thống riêng: ẩn ô hệ thống chung, ô riêng không bị khóa theo ô chung
   document.querySelectorAll('.sv-tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.page === id)));
   dash.setLink(id);
   if (id === 'sell-in') drawSellIn(); else if (id === 'sell-out') drawSO(); else if (id === 'so-sanh') drawSS(); else if (id === 'baseline') { drawWil(); drawBaseline(); } else if (id === 'gia') drawGia();
