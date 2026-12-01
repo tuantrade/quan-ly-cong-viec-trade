@@ -50,12 +50,15 @@ function dongBoDuLieu() {
       var goc = DriveApp.getFolderById(thuMuc);
       Object.keys(THU_MUC_CON).forEach(function (tenCon) {
         var it = goc.getFoldersByName(tenCon); if (!it.hasNext()) return;
-        var tepIt = it.next().getFiles();
-        while (tepIt.hasNext()) {
-          var tep = tepIt.next(), ma = tep.getId() + '@' + tep.getLastUpdated().toISOString() + (PHIEN_BAN_DOC[THU_MUC_CON[tenCon]] || '');
+        var thuMucCon = it.next(), tepIt = thuMucCon.getFiles(), dsTep = [];
+        while (tepIt.hasNext()) dsTep.push(tepIt.next());
+        dsTep.sort(function (a, b) { return a.getLastUpdated() - b.getLastUpdated(); });   // file cũ trước, file mới sau: số mới luôn đè số cũ
+        for (var t = 0; t < dsTep.length; t++) {
+          var tep = dsTep[t], ma = tep.getId() + '@' + tep.getLastUpdated().toISOString() + (PHIEN_BAN_DOC[THU_MUC_CON[tenCon]] || '');
           if (daDoc[ma] || /^_tam_/.test(tep.getName())) continue;
+          if (!coTrongThuMuc_(tep, thuMucCon)) continue;   // đã được chuyển sang "Đã thay thế" ở lượt trước trong vòng này
           coMoi = true;
-          try { napTep_(g, THU_MUC_CON[tenCon], tep, ma); }
+          try { napTep_(g, THU_MUC_CON[tenCon], tep, ma, thuMucCon); }
           catch (e) { ghiLoi_(g, THU_MUC_CON[tenCon], tep, ma, e.message); }
           daDoc[ma] = new Date().toISOString();
           p.setProperty('DA_DOC', JSON.stringify(daDoc));
@@ -108,7 +111,25 @@ function ghiLoi_(g, loai, tep, ma, loi) {
   console.log('LỖI ' + tep.getName() + ': ' + loi);
   try { goi_(g, loai === 'so_ban_hang' ? 'sellin' : loai === 'coop' ? 'coop_ban' : loai, [], { tep: ma, ten_tep: tep.getName(), loi: String(loi).slice(0, 500), lam_moi: false }); } catch (e) { console.log('Không ghi được nhật ký: ' + e.message); }
 }
-function napTep_(g, loai, tep, ma) {
+function coTrongThuMuc_(tep, thuMuc) { var it = tep.getParents(); while (it.hasNext()) if (it.next().getId() === thuMuc.getId()) return true; return false; }
+/* Sau khi nạp: so tổng trong app với dòng "Tổng cộng" của file (máy chủ ghi kết quả vào nhật ký nạp, trang báo cáo hiện ở đầu trang),
+   rồi chuyển các file cũ đã bị file này thay hết sang thư mục con "Đã thay thế" (không xóa). */
+function doiChieuVaDon_(g, loai, tep, ma, tu, den, ky, tongFile, thuMucCon) {
+  var r = UrlFetchApp.fetch(g.url + '/rest/v1/rpc/doi_chieu_nap', { method: 'post', contentType: 'application/json', headers: { apikey: g.khoa },
+    payload: JSON.stringify({ ma: g.ma, loai: loai, tep: ma, tu: tu || null, den: den || null, ky: ky || null, file_tong: tongFile || {} }), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) { console.log('Chưa đối chiếu được: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300)); return; }
+  var kq = JSON.parse(r.getContentText());
+  console.log('Đối chiếu ' + tep.getName() + ': ' + (kq.khop === true ? 'KHỚP dòng Tổng cộng' : kq.khop === false ? 'LỆCH ' + JSON.stringify(kq.lech) : 'file không có dòng Tổng cộng')
+    + (kq.dong_xoa ? ' · đã xóa ' + kq.dong_xoa + ' dòng của kỳ cũ cộng dồn' : ''));
+  if (!thuMucCon || !kq.tep_thay || !kq.tep_thay.length) return;
+  var dich = thuMucCon.getFoldersByName('Đã thay thế'); dich = dich.hasNext() ? dich.next() : thuMucCon.createFolder('Đã thay thế');
+  kq.tep_thay.forEach(function (id) {
+    if (id === tep.getId()) return;
+    try { var f = DriveApp.getFileById(id); if (!f.isTrashed() && coTrongThuMuc_(f, thuMucCon)) { f.moveTo(dich); console.log('Đã chuyển file cũ sang "Đã thay thế": ' + f.getName()); } }
+    catch (e) { console.log('Không chuyển được file ' + id + ': ' + e.message); }
+  });
+}
+function napTep_(g, loai, tep, ma, thuMucCon) {
   if (loai === 'kiem_ton') { console.log('Bỏ qua (chặng sau mới đọc file kiểm tồn): ' + tep.getName()); return; }
   var v = giaTriTep_(tep);
   if (loai === 'so_ban_hang') {
@@ -120,6 +141,7 @@ function napTep_(g, loai, tep, ma) {
     goiTheoLo_(g, 'don_hang', s.don_hang, { tu: s.tu, den: s.den });
     goiTheoLo_(g, 'sellin_ch', s.sellin_ch || [], { tu: s.tu, den: s.den });
     console.log('Đã nạp sổ bán hàng ' + s.tu + ' → ' + s.den + ': ' + n + ' dòng (' + tep.getName() + ')');
+    doiChieuVaDon_(g, 'sellin', tep, ma, s.tu, s.den, null, s.tong_file, thuMucCon);
   } else if (loai === 'coop') {
     var c = docFileCoop(v, tep.getName());
     if (c.loi.length && !c.coop_ban.length) throw new Error(c.loi.join(' | '));
@@ -128,6 +150,7 @@ function napTep_(g, loai, tep, ma) {
       mo_ta: 'Theo kỳ file Co.op × cửa hàng × SKU, có tồn cuối kỳ; doanh số theo giá vốn Co.op', nguon_cap_nhat: new Date().toISOString(),
       loi: c.loi.join(' | ') });
     console.log('Đã nạp Co.op kỳ ' + c.ky + ': ' + m + ' dòng (' + tep.getName() + ')');
+    doiChieuVaDon_(g, 'coop_ban', tep, ma, null, null, c.ky, c.tong_file, thuMucCon);
   }
 }
 function napSheet_(g, loai, id, ten, ma, sua) {

@@ -40,6 +40,7 @@ function themNgay_(d, n) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.ge
 function soNgay_(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5) + 1; }
 function cuoiThang_(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); }
 function timCot_(hang, mau) { for (var i = 0; i < hang.length; i++) if (mau.test(chu_(hang[i]))) return i; return -1; }
+function dongTongCong_(v) { for (var i = 0; i < v.length; i++) if (/^Tổng cộng$/i.test(chu_(v[i]))) return true; return false; }
 function boDau_(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase(); }
 
 // ---------- nhãn hàng ----------
@@ -88,9 +89,11 @@ function docSoBanHang(values) {
   if (!tu) { // không có dòng kỳ: lấy theo ngày chứng từ nhỏ nhất / lớn nhất
     for (var r3 = h + 1; r3 < values.length; r3++) { var d0 = ngay_(values[r3][c.ngay]); if (d0) { if (!tu || d0 < tu) tu = d0; if (!den || d0 > den) den = d0; } }
   }
-  var gom = {}, gomCh = {}, don = {}, boQua = {}, thieuHT = {}, thieuBR = {};
+  var gom = {}, gomCh = {}, don = {}, boQua = {}, thieuHT = {}, thieuBR = {}, tongFile = null;
   for (var i = h + 1; i < values.length; i++) {
-    var v = values[i], ma = chu_(v[c.ma]); if (!ma) continue;
+    var v = values[i], ma = chu_(v[c.ma]);
+    if (!ma && dongTongCong_(v)) { tongFile = { doanh_so: so_(v[c.ds]), chiet_khau: so_(v[c.ck]), tra_lai: so_(v[c.tl]) }; continue; }   // dòng "Tổng cộng" cuối file: để đối chiếu
+    if (!ma) continue;
     var ten = chu_(v[c.ten]), br = brandTheoTen_(ten), dsv = so_(v[c.ds]), tlv = so_(v[c.tl]);
     if (!br) { if (Math.abs(dsv) + Math.abs(tlv) > 0) thieuBR[ten] = 1; else boQua[ten] = (boQua[ten] || 0) + so_(v[c.sl]); continue; }
     var ht = heThongSo_(c.nhom >= 0 ? v[c.nhom] : '', v[c.khach]);
@@ -113,7 +116,7 @@ function docSoBanHang(values) {
   Object.keys(thieuBR).forEach(function (x) { loi.push('CHƯA BIẾT BRAND (có doanh số): ' + x); });
   var sellin = Object.keys(gom).map(function (k) { var o = gom[k]; ['doanh_so', 'chiet_khau', 'tra_lai'].forEach(function (f) { o[f] = Math.round(o[f]); }); return o; });
   var sellinCh = Object.keys(gomCh).map(function (k) { var o = gomCh[k]; ['doanh_so', 'chiet_khau', 'tra_lai'].forEach(function (f) { o[f] = Math.round(o[f]); }); return o; });
-  return { tu: tu, den: den, sellin: sellin, sellin_ch: sellinCh, don_hang: Object.keys(don).map(function (k) { return don[k]; }), bo_qua: boQua, loi: loi };
+  return { tu: tu, den: den, sellin: sellin, sellin_ch: sellinCh, don_hang: Object.keys(don).map(function (k) { return don[k]; }), bo_qua: boQua, tong_file: tongFile, loi: loi };
 }
 
 // ---------- 2. FILE CO.OP (bán ra – tồn kho) ----------
@@ -133,9 +136,11 @@ function docFileCoop(values, tenTep) {
   if (h < 0) return { loi: ['Không thấy dòng tiêu đề có cột SKU, MaST'], coop_ban: [] };
   var H = values[h], c = { sku: timCot_(H, /^SKU$/i), ten: timCot_(H, /^TenHang$/i), mast: timCot_(H, /^MaST$/i), tenst: timCot_(H, /^TenST$/i),
     sl: timCot_(H, /^Luong-TH$/i), gt: timCot_(H, /^TTVon-TH$/i), slt: timCot_(H, /^LuongTon$/i), gtt: timCot_(H, /^TriGiaTon$/i) };
-  var ky = tu + '_' + den, ban = [], ch = {}, sku = {}, tong = { sl_ban: 0, gt_ban: 0, sl_ton: 0 };
+  var ky = tu + '_' + den, ban = [], ch = {}, sku = {}, tong = { sl_ban: 0, gt_ban: 0, sl_ton: 0 }, tongFile = null;
   for (var i = h + 1; i < values.length; i++) {
-    var v = values[i], s = chu_(v[c.sku]).replace(/\.0+$/, ''); if (!/^\d+$/.test(s)) continue;
+    var v = values[i], s = chu_(v[c.sku]).replace(/\.0+$/, '');
+    if (!/^\d+$/.test(s) && dongTongCong_(v)) { tongFile = { sl_ban: so_(v[c.sl]), gt_ban: so_(v[c.gt]), sl_ton: so_(v[c.slt]) }; continue; }   // dòng "Tổng cộng": để đối chiếu
+    if (!/^\d+$/.test(s)) continue;
     var maCh = chu_(v[c.mast]).replace(/\.0+$/, ''), tenCh = chu_(v[c.tenst]);
     var x = { ky: ky, sku: s, ch: maCh, sl_ban: lamTron_(so_(v[c.sl])), gt_ban: lamTron_(so_(v[c.gt])), sl_ton: lamTron_(so_(v[c.slt])), gt_ton: lamTron_(so_(v[c.gtt])) };
     tong.sl_ban += x.sl_ban; tong.gt_ban += x.gt_ban; tong.sl_ton += x.sl_ton;
@@ -149,7 +154,7 @@ function docFileCoop(values, tenTep) {
     if (x.sl_ban || x.gt_ban || x.sl_ton || x.gt_ton) ban.push(x);       // bỏ các dòng toàn số 0
   }
   return { tu: tu, den: den, ky: ky, coop_ban: ban, coop_ch: Object.keys(ch).map(function (k) { return ch[k]; }),
-    coop_sku: Object.keys(sku).map(function (k) { return sku[k]; }), tong: tong, loi: loi };
+    coop_sku: Object.keys(sku).map(function (k) { return sku[k]; }), tong: tong, tong_file: tongFile, loi: loi };
 }
 
 // ---------- 3. GOOGLE SHEET EMART SELL OUT ----------

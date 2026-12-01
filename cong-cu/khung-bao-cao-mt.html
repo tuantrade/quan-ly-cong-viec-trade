@@ -96,6 +96,24 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
     if (n.bo_so) { var b = await sb.from('bo_so_tinh_san').select('du_lieu').eq('bo_so', n.bo_so).maybeSingle(); if (b.error) throw b.error; ds[id] = { status:'ok', data:(b.data && b.data.du_lieu) || [] }; return; }
     var cfg = (laKhach && n.khach) ? Object.assign({}, n, n.khach) : n;
     var khoa = nguoiXem + '|' + cfg.bang + '|' + cfg.cot, cu = null, dau, cuoi;
+    if (cfg.luu && TAI_GOP[cfg.bang] && taiGopDuoc) {
+      /* Bảng lớn: 1 lần gọi hàm tai_bang trên máy chủ (gửi kèm số dòng + id cuối của bản trong máy; bảng không đổi thì máy chủ chỉ báo "không đổi").
+         Máy chủ chưa có hàm hoặc lỗi thì tải theo cách cũ ở dưới. */
+      try {
+        cu = await khoLay(khoa);
+        if (cu && ds[id].status !== 'ok') { ds[id] = { status:'ok', data:cu.rows }; henVe(); }
+        var g = await sb.rpc('tai_bang', { bang: cfg.bang, so_cu: cu ? cu.so : null, cuoi_cu: cu ? cu.cuoi : null });
+        if (g.error) throw g.error;
+        if (g.data.khong_doi && cu) { ds[id] = { status:'ok', data:cu.rows }; return; }
+        var tenCot = g.data.cot || [];
+        if (tenCot.join(',') !== cfg.cot) throw new Error('Cột của hàm tai_bang khác cột trang cần');
+        var mang = g.data.dong || [], gom = new Array(mang.length);
+        for (var i = 0; i < mang.length; i++) { var o = {}, a = mang[i]; for (var j = 0; j < tenCot.length; j++) o[tenCot[j]] = a[j]; gom[i] = o; }
+        ds[id] = { status:'ok', data:gom };
+        khoGhi(khoa, { so:g.data.so, cuoi:g.data.cuoi, rows:gom });
+        return;
+      } catch (e) { console.warn('Tải gộp ' + cfg.bang + ' chưa được, tải theo cách cũ', e); if (/tai_bang|function|PGRST202/i.test(String(e.message || e.code || ''))) taiGopDuoc = false; }
+    }
     if (cfg.luu) {   // bảng lớn: hiện ngay bản đã lưu trong máy, rồi hỏi máy chủ xem bảng có đổi không
       cu = await khoLay(khoa);
       if (cu && ds[id].status !== 'ok') { ds[id] = { status:'ok', data:cu.rows }; henVe(); }
@@ -106,13 +124,35 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
     } else {
       dau = await sb.from(cfg.bang).select('*', { count:'exact', head:true }); if (dau.error) throw dau.error;
     }
-    var tong = dau.count || 0, trang = [];
-    for (var tu = 0; tu < tong; tu += 1000) trang.push(sb.from(cfg.bang).select(cfg.cot).order(cfg.thu_tu || 'id').range(tu, tu + 999));
-    var ra = await Promise.all(trang), rows = [];
-    ra.forEach(function(r){ if (r.error) throw r.error; rows.push.apply(rows, r.data); });
+    var tong = dau.count || 0, rows = [];
+    if ((cfg.thu_tu || 'id') === 'id' && tong > 3000) {
+      /* Bảng lớn (VD Co.op bán ra hơn 30.000 dòng): không tải kiểu "bỏ qua N dòng" (càng về cuối càng chậm, tải 30+ phần một lúc làm máy chủ hết giờ chờ).
+         Chia khoảng mã dòng (id) thành 4 luồng; mỗi luồng tải lần lượt 1000 dòng có id lớn hơn dòng cuối đã lấy. */
+      var bien = await Promise.all([ sb.from(cfg.bang).select('id').order('id').limit(1), sb.from(cfg.bang).select('id').order('id', { ascending:false }).limit(1) ]);
+      bien.forEach(function(r){ if (r.error) throw r.error; });
+      var idDau = (bien[0].data[0] || {}).id || 0, idCuoi = (bien[1].data[0] || {}).id || 0;
+      var coId = cfg.cot === '*' || /(^|,)\s*id\s*(,|$)/.test(cfg.cot), cot = coId ? cfg.cot : cfg.cot + ',id';
+      var soLuong = 4, buoc = Math.ceil((idCuoi - idDau + 1) / soLuong), luong = [];
+      for (var k = 0; k < soLuong; k++) luong.push((async function(tu, den){
+        var ra = [], sau = tu - 1;
+        for (;;) {
+          var r = await sb.from(cfg.bang).select(cot).gt('id', sau).lte('id', den).order('id').limit(1000);
+          if (r.error) throw r.error;
+          ra.push.apply(ra, r.data); if (r.data.length < 1000) return ra;
+          sau = r.data[r.data.length - 1].id;
+        }
+      })(idDau + k * buoc, Math.min(idCuoi, idDau + (k + 1) * buoc - 1)));
+      (await Promise.all(luong)).forEach(function(p){ rows.push.apply(rows, p); });
+      if (!coId) rows.forEach(function(x){ delete x.id; });
+    } else {
+      var trang = [];
+      for (var tu = 0; tu < tong; tu += 1000) trang.push(sb.from(cfg.bang).select(cfg.cot).order(cfg.thu_tu || 'id').range(tu, tu + 999));
+      (await Promise.all(trang)).forEach(function(r){ if (r.error) throw r.error; rows.push.apply(rows, r.data); });
+    }
     ds[id] = { status:'ok', data:rows };
     if (cfg.luu) khoGhi(khoa, { so:tong, cuoi:cuoi, rows:rows });
   }
+  var TAI_GOP = { nguon_coop_ban:1, nguon_sellin:1, nguon_don_hang:1, nguon_sellin_ch:1 }, taiGopDuoc = true;   // các bảng hàm tai_bang tải được
   /* Kho trong máy (IndexedDB): lỗi hoặc trình duyệt chặn thì coi như không có, vẫn tải bình thường */
   var khoMo = null, nguoiXem = '';
   function moKho(){
@@ -133,6 +173,23 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
     }));
     var tt = await sb.from('dong_bo_so_ban').select('*');
     if (!tt.error && tt.data) document.getElementById('bc-nguon').textContent = '· Số cập nhật: ' + tt.data.map(function(x){ return x.ten + ' ' + new Date(x.luc).toLocaleString('vi-VN'); }).join(' · ');
+    hienDoiChieu();
+  }
+  /* Kết quả đối chiếu lần nạp gần nhất: tổng trong app so với dòng "Tổng cộng" của file (khách không xem được nhật ký nạp: bỏ qua) */
+  async function hienDoiChieu(){
+    var r = await sb.from('ket_qua_nap').select('nguon,ten_tep,tu,den,doi_chieu,luc'); if (r.error || !r.data || !r.data.length) return;
+    var TEN = { sellin:'Sổ bán hàng', coop_ban:'Co.op bán ra' }, NHAN = { doanh_so:'doanh số', chiet_khau:'chiết khấu', tra_lai:'trả lại', sl_ban:'SL bán', gt_ban:'giá trị bán', sl_ton:'SL tồn' };
+    var dm = function(d){ return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }, vn = function(x){ return Math.round(Number(x) || 0).toLocaleString('vi-VN'); };
+    var el = document.getElementById('bc-doi-chieu'); if (!el) { el = document.createElement('div'); el.id = 'bc-doi-chieu'; el.className = 'nho'; el.style.flexBasis = '100%'; document.querySelector('.bc-top').appendChild(el); }
+    el.replaceChildren();
+    r.data.forEach(function(x){
+      var d = x.doi_chieu || {}, s = document.createElement('span'), lech = d.lech || {};
+      var ky = (d.tu || x.tu) ? ' ' + dm(d.tu || x.tu) + '–' + dm(d.den || x.den) : '';
+      if (d.khop === true) { s.textContent = '✓ ' + (TEN[x.nguon] || x.nguon) + ky + ': khớp dòng Tổng cộng của file'; s.style.color = 'var(--color-fg-success, #23825f)'; }
+      else if (d.khop === false) { s.textContent = '⚠ ' + (TEN[x.nguon] || x.nguon) + ky + ': lệch so với file, ' + Object.keys(lech).filter(function(k){ return Math.abs(lech[k]) > 10; }).map(function(k){ return (NHAN[k] || k) + ' ' + (lech[k] > 0 ? '+' : '') + vn(lech[k]); }).join(', ') + ' (' + x.ten_tep + ')'; s.style.color = '#c03a3a'; s.style.fontWeight = '600'; }
+      else { s.textContent = (TEN[x.nguon] || x.nguon) + ky + ': file không có dòng Tổng cộng để đối chiếu'; }
+      s.style.marginRight = '14px'; el.appendChild(s);
+    });
   }
   window.addEventListener('resize', function(){ clearTimeout(window.__bcRs); window.__bcRs = setTimeout(goiNghe, 150); });
   (async function(){

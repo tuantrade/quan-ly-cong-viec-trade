@@ -1342,3 +1342,100 @@ create policy "thanh_vien_xem" on public.tai_lieu_noi_bo for select to authentic
 create policy "quan_ly_them" on public.tai_lieu_noi_bo for insert to authenticated with check (public.la_quan_ly());
 create policy "quan_ly_sua" on public.tai_lieu_noi_bo for update to authenticated using (public.la_quan_ly()) with check (public.la_quan_ly());
 create policy "quan_ly_xoa" on public.tai_lieu_noi_bo for delete to authenticated using (public.la_quan_ly());
+
+-- =====================================================================
+-- TĂNG TỐC TẢI SỐ VÀ ĐỐI CHIẾU KHI NẠP (01/12/2026)
+-- 1) Quyền xem: hàm kiểm tra quyền (duoc_xem, la_thanh_vien, la_quan_ly, email_hien_tai) bọc trong (select …)
+--    để máy chủ chạy 1 lần cho cả lượt đọc, không chạy lại cho từng dòng (bảng Co.op hơn 30.000 dòng).
+-- 2) tai_bang: tải nguyên một bảng số lớn trong 1 lần gọi, dạng gọn (tên cột + mảng giá trị).
+--    Bảng không đổi (cùng số dòng, cùng id cuối) thì chỉ trả {khong_doi:true}. Chạy bằng quyền người xem.
+-- 3) doi_chieu_nap: sau khi nạp 1 file, so tổng trong app với dòng "Tổng cộng" của file, ghi vào nhật ký nạp;
+--    trả về các file cũ đã bị file mới thay hết (script chuyển sang thư mục "Đã thay thế").
+--    Co.op gửi số cộng dồn từ đầu kỳ: kỳ cũ cùng ngày bắt đầu, ngày cuối sớm hơn -> xóa số (đã nằm trong kỳ mới).
+-- =====================================================================
+do $$
+declare p record; q text; w text; re text := '(public\.)?(duoc_xem|la_thanh_vien|la_quan_ly|email_hien_tai)\(\)';
+begin
+  for p in select schemaname, tablename, policyname, qual, with_check from pg_policies
+           where schemaname = 'public' and (coalesce(qual, '') ~ re or coalesce(with_check, '') ~ re) loop
+    q := case when p.qual ~ re and p.qual !~* 'select' then regexp_replace(p.qual, re, '(select public.\2())', 'g') end;
+    w := case when p.with_check ~ re and p.with_check !~* 'select' then regexp_replace(p.with_check, re, '(select public.\2())', 'g') end;
+    if q is not null then execute format('alter policy %I on %I.%I using (%s)', p.policyname, p.schemaname, p.tablename, q); end if;
+    if w is not null then execute format('alter policy %I on %I.%I with check (%s)', p.policyname, p.schemaname, p.tablename, w); end if;
+  end loop;
+end $$;
+
+create or replace function public.tai_bang(bang text, so_cu bigint default null, cuoi_cu bigint default null)
+returns json language plpgsql stable security invoker set search_path = public as $$
+declare cot text; so bigint; cuoi bigint; dong json;
+begin
+  cot := case bang
+    when 'nguon_coop_ban'  then 'ky,sku,ch,sl_ban,gt_ban,sl_ton,gt_ton'
+    when 'nguon_sellin'    then 'ngay,thang,he_thong,brand,ma_hang,ten_hang,dvt,sl_ban,sl_tra,sl_doi,doanh_so,chiet_khau,tra_lai'
+    when 'nguon_don_hang'  then 'ngay,thang,he_thong,diem_nhan,so_chung_tu'
+    when 'nguon_sellin_ch' then 'ngay,he_thong,diem_nhan,brand,ma_hang,ten_hang,sl_ban,sl_tra,doanh_so,chiet_khau,tra_lai'
+  end;
+  if cot is null then raise exception 'Bảng không hợp lệ: %', bang; end if;
+  execute format('select count(*), coalesce(max(id), 0) from public.%I', bang) into so, cuoi;
+  if so = so_cu and cuoi = cuoi_cu then return json_build_object('khong_doi', true, 'so', so, 'cuoi', cuoi); end if;
+  execute format('select coalesce(json_agg(json_build_array(%s) order by id), ''[]''::json) from public.%I', cot, bang) into dong;
+  return json_build_object('cot', string_to_array(cot, ','), 'dong', dong, 'so', so, 'cuoi', cuoi);
+end $$;
+revoke all on function public.tai_bang(text, bigint, bigint) from public;
+grant execute on function public.tai_bang(text, bigint, bigint) to anon, authenticated;
+
+alter table public.nhat_ky_nap add column if not exists doi_chieu jsonb;
+
+create or replace function public.doi_chieu_nap(ma text, loai text, tep text, tu date, den date, ky text, file_tong jsonb)
+returns json language plpgsql volatile security definer set search_path = public as $$
+declare app jsonb; lech jsonb := '{}'; k text; f numeric; a numeric; khop boolean := true; thay jsonb := '[]'; xoa integer := 0; kq jsonb;
+  ma_tep text := split_part(tep, '@', 1);
+begin
+  if ma is null or not exists (select 1 from public.cau_hinh_nhac where ma_bi_mat = ma) then raise exception 'Sai mã bí mật'; end if;
+  if loai = 'sellin' then
+    select jsonb_build_object('doanh_so', coalesce(sum(doanh_so), 0), 'chiet_khau', coalesce(sum(chiet_khau), 0), 'tra_lai', coalesce(sum(tra_lai), 0))
+      into app from public.nguon_sellin where ngay between tu and den;
+    select coalesce(jsonb_agg(distinct split_part(n.tep, '@', 1)), '[]') into thay from public.nhat_ky_nap n
+      where n.nguon = 'sellin' and n.tep <> '' and n.loi = '' and n.tu >= doi_chieu_nap.tu and n.den <= doi_chieu_nap.den
+        and split_part(n.tep, '@', 1) <> ma_tep;
+  elsif loai = 'coop_ban' then
+    tu := split_part(ky, '_', 1)::date; den := split_part(ky, '_', 2)::date;
+    select coalesce(jsonb_agg(distinct split_part(b.tep, '@', 1)), '[]') into thay from public.nguon_coop_ban b
+      where b.tu_ngay = doi_chieu_nap.tu and b.den_ngay < doi_chieu_nap.den and b.tep <> '' and split_part(b.tep, '@', 1) <> ma_tep;
+    delete from public.nguon_coop_ban b where b.tu_ngay = doi_chieu_nap.tu and b.den_ngay < doi_chieu_nap.den;
+    get diagnostics xoa = row_count;
+    select jsonb_build_object('sl_ban', coalesce(sum(sl_ban), 0), 'gt_ban', coalesce(sum(gt_ban), 0), 'sl_ton', coalesce(sum(sl_ton), 0))
+      into app from public.nguon_coop_ban where nguon_coop_ban.ky = doi_chieu_nap.ky;
+  else
+    raise exception 'Loại không hợp lệ: %', loai;
+  end if;
+  -- So từng cột với dòng "Tổng cộng" của file; cho chênh do làm tròn: 10đ + 0,001% tổng
+  if file_tong is null or file_tong = '{}'::jsonb then khop := null;
+  else
+    for k in select jsonb_object_keys(app) loop
+      if file_tong ? k then
+        f := (file_tong->>k)::numeric; a := (app->>k)::numeric;
+        lech := lech || jsonb_build_object(k, a - f);
+        if abs(a - f) > 10 + abs(f) * 0.00001 then khop := false; end if;
+      end if;
+    end loop;
+  end if;
+  kq := jsonb_build_object('khop', khop, 'file', coalesce(file_tong, '{}'), 'app', app, 'lech', lech, 'tu', tu, 'den', den,
+                           'tep_thay', thay, 'dong_xoa', xoa, 'luc', now());
+  update public.nhat_ky_nap set doi_chieu = kq where id = (select max(id) from public.nhat_ky_nap n where n.tep = doi_chieu_nap.tep);
+  if xoa > 0 then update public.trang_thai_nguon set so_dong = (select count(*) from public.nguon_coop_ban) where nguon = 'coop'; end if;
+  return kq;
+end $$;
+revoke all on function public.doi_chieu_nap(text, text, text, date, date, text, jsonb) from public;
+grant execute on function public.doi_chieu_nap(text, text, text, date, date, text, jsonb) to anon, authenticated;
+
+-- Kết quả đối chiếu lần nạp gần nhất của mỗi loại (trang báo cáo hiện ở đầu trang). Chỉ người trong danh sách xem được.
+create or replace view public.ket_qua_nap with (security_invoker = true) as
+select distinct on (nguon) nguon, ten_tep, tu, den, doi_chieu, luc
+from public.nhat_ky_nap where doi_chieu is not null order by nguon, id desc;
+grant select on public.ket_qua_nap to authenticated;
+
+-- Dọn 1 lần: số Co.op các kỳ cũ đã nằm trong kỳ cộng dồn mới hơn (VD 01–15/11 nằm trong 01–25/11)
+delete from public.nguon_coop_ban b
+where exists (select 1 from public.nguon_coop_ban m where m.tu_ngay = b.tu_ngay and m.den_ngay > b.den_ngay);
+update public.trang_thai_nguon set so_dong = (select count(*) from public.nguon_coop_ban) where nguon = 'coop';
