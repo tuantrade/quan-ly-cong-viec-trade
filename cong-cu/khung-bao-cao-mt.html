@@ -171,8 +171,6 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
     await Promise.all(Object.keys(NGUON).filter(function(id){ return !NGUON[id].khiCan || daGoi[id]; }).map(function(id){
       return layBang(id).catch(function(e){ console.error(id, e); ds[id] = { status:'error', data:[], message:String(e.message||e) }; }).then(henVe);
     }));
-    var tt = await sb.from('dong_bo_so_ban').select('*');
-    if (!tt.error && tt.data) document.getElementById('bc-nguon').textContent = '· Số cập nhật: ' + tt.data.map(function(x){ return x.ten + ' ' + new Date(x.luc).toLocaleString('vi-VN'); }).join(' · ');
     hienDoiChieu();
   }
   /* Kết quả đối chiếu lần nạp gần nhất: tổng trong app so với dòng "Tổng cộng" của file (khách không xem được nhật ký nạp: bỏ qua) */
@@ -184,12 +182,14 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
     el.replaceChildren();
     r.data.forEach(function(x){
       var d = x.doi_chieu || {}, s = document.createElement('span'), lech = d.lech || {};
+      if (d.khop !== false) return;   // khớp hoặc không có dòng Tổng cộng: không hiện gì; chỉ báo khi lệch
       var ky = (d.tu || x.tu) ? ' ' + dm(d.tu || x.tu) + '–' + dm(d.den || x.den) : '';
       if (d.khop === true) { s.textContent = '✓ ' + (TEN[x.nguon] || x.nguon) + ky + ': khớp dòng Tổng cộng của file'; s.style.color = 'var(--color-fg-success, #23825f)'; }
       else if (d.khop === false) { s.textContent = '⚠ ' + (TEN[x.nguon] || x.nguon) + ky + ': lệch so với file, ' + Object.keys(lech).filter(function(k){ return Math.abs(lech[k]) > 10; }).map(function(k){ return (NHAN[k] || k) + ' ' + (lech[k] > 0 ? '+' : '') + vn(lech[k]); }).join(', ') + ' (' + x.ten_tep + ')'; s.style.color = '#c03a3a'; s.style.fontWeight = '600'; }
       else { s.textContent = (TEN[x.nguon] || x.nguon) + ky + ': file không có dòng Tổng cộng để đối chiếu'; }
       s.style.marginRight = '14px'; el.appendChild(s);
     });
+    if (!el.childNodes.length) el.remove();
   }
   window.addEventListener('resize', function(){ clearTimeout(window.__bcRs); window.__bcRs = setTimeout(goiNghe, 150); });
   (async function(){
