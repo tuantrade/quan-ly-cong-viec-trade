@@ -1801,9 +1801,14 @@ function drawSOChart(el, list, ht, br, kySel) {
   svg.append('text').attr('x', left).attr('y', H - 4).attr('fill', 'var(--color-fg-muted)').attr('font-size', 'var(--cds-font-size-caption)').text('* = kỳ chưa đủ tháng');
 }
 
+let veSoTruoc = null;   // lần vẽ trước: giống hệt thì không vẽ lại (VD quay lại tab Sell-out)
 function drawSO() {
   if (document.getElementById('sell-out').hidden) return;
   const d = dash.data('so_ky'), dc = dash.data('so_ch'), dp = dash.data('so_sp');
+  const veNay = [d.status, d.data, dc.status, dc.data, dp.status, dp.data, soEls.ht.value, soKyChon, soEls.br.value, soKv, soSort.ch.k, soSort.ch.dir, soSort.sp.k, soSort.sp.dir,
+    document.getElementById('so-ch-q').value, document.getElementById('so-sp-q').value, document.getElementById('c-so').clientWidth];
+  if (veSoTruoc && veSoTruoc.every((x, i) => x === veNay[i])) return;
+  veSoTruoc = veNay;
   if (d.status !== 'ok') {
     if (['error', 'missing'].includes(d.status)) { ['so-sl', 'so-ngay', 'so-ds', 'so-vao', 'so-ton'].forEach((id) => setText(id, '—')); document.getElementById('so-lede').textContent = 'Chưa tải được dữ liệu bán ra.'; }
     return;
