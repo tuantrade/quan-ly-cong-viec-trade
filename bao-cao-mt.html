@@ -1602,12 +1602,16 @@ function drawSellIn() {
   }
 }
 
+/* Điền bảng bằng một chuỗi HTML (nhanh hơn tạo từng ô; bảng vài trăm dòng như theo siêu thị). Mọi chữ đều được thoát ký tự. */
+const htmlThoat = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function fillTable(sel, rows, keyFn, cellsFn) {
-  document.querySelector(sel + ' tbody').replaceChildren(...rows.map((x) => {
-    const t = document.createElement('tr'); t.dataset.key = keyFn(x);
-    for (const [v, c] of cellsFn(x)) { const td = document.createElement('td'); if (c) td.className = c; td.textContent = v; t.append(td); }
-    return t;
-  }));
+  let h = '';
+  for (const x of rows) {
+    h += '<tr data-key="' + htmlThoat(keyFn(x)) + '">';
+    for (const [v, c] of cellsFn(x)) h += (c ? '<td class="' + htmlThoat(c) + '">' : '<td>') + htmlThoat(v) + '</td>';
+    h += '</tr>';
+  }
+  document.querySelector(sel + ' tbody').innerHTML = h;
 }
 
 // ================= SELL-OUT (chung cho mọi hệ thống) =================
