@@ -326,7 +326,6 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     <label class="sv-filter" for="g-ht">Hệ thống (áp dụng cho mọi trang)
       <select id="g-ht"><option value="">Toàn bộ hệ thống</option></select>
     </label>
-    <span class="sv-note" id="g-ht-note"></span>
     <!-- Tổng cả năm (trang Sell-in): nằm trong khung hệ thống, sát bên phải; phần dưới trang là số của tháng đang chọn -->
     <section class="sv-nam" id="ca-nam" aria-label="Tổng cả năm"><div class="sv-nam-trai"><span class="sv-kpi-label" id="k-nam-nhan">Doanh thu thuần cả năm</span><span class="sv-kpi-val dash-skeleton" id="k-nam">—</span></div><div class="sv-nam-phai" id="k-nam-sub">—</div></section>
   </div>
@@ -1106,8 +1105,6 @@ function dongBoLoc() {
     el.disabled = true;
     if (el.value !== o.value) { el.value = o.value; el.dispatchEvent(new Event('change')); }
   }
-  document.getElementById('g-ht-note').textContent = !gHt ? '' :
-    `Đang xem riêng ${gHt}. Ô chọn hệ thống trong từng trang đi theo lựa chọn này.` + (thieu.length ? ` Trang ${thieu.join(', ')} chưa có số của ${gHt}.` : '');
 }
 
 // ---------- Bảng SKU: lọc hệ thống, cửa hàng
