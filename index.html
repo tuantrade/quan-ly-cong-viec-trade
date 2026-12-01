@@ -807,12 +807,12 @@ function renderNow(){
 function moBaoCao(trang){
   const kb=document.getElementById('khungBc'); let f=kb.querySelector('iframe');
   if(!f){
-    f=document.createElement('iframe'); f.className='khung-bc'; f.title='Báo cáo kênh MT'; f.src='bao-cao-mt.html?trong-app=1#'+trang;
+    f=document.createElement('iframe'); f.className='khung-bc'; f.title='Báo cáo kênh MT'; f.src='bao-cao-mt.html?trong-app=1&t='+Date.now()+'#'+trang;   // &t=: luôn lấy bản trang báo cáo mới nhất, không dùng bản trình duyệt giữ lại
     f.addEventListener('load',()=>{ try{ const d=f.contentDocument; const doCao=()=>{ f.style.height=Math.max(600,d.documentElement.scrollHeight)+'px'; };
       new ResizeObserver(doCao).observe(d.body); doCao(); }catch(e){} });
     kb.append(f); return;
   }
-  try{ if(f.contentWindow.location.hash!=='#'+trang){ f.contentWindow.location.hash=trang; window.scrollTo(0,0); } }catch(e){ f.src='bao-cao-mt.html?trong-app=1#'+trang; }
+  try{ if(f.contentWindow.location.hash!=='#'+trang){ f.contentWindow.location.hash=trang; window.scrollTo(0,0); } }catch(e){ f.src='bao-cao-mt.html?trong-app=1&t='+Date.now()+'#'+trang; }
 }
 
 function allSteps(){ const r=[]; acts.forEach(a=>(a.buoc||[]).forEach((s,i)=>r.push({a,s,i}))); return r; }
