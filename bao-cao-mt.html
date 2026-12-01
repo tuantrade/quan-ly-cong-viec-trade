@@ -113,14 +113,18 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
   var ds = {}, calcs = {}, kq = {}, nghe = [], thamSo = {}, laKhach = false;
   Object.keys(NGUON).forEach(function(id){ ds[id] = { status:'loading', data:[] }; });
   function ok(id){ return ds[id] && ds[id].status === 'ok'; }
-  function goiNghe(){ kq = {}; nghe.forEach(function(fn){ try{ fn(); }catch(e){ console.error(e); } }); }
+  function goiNghe(){ nghe.forEach(function(fn){ try{ fn(); }catch(e){ console.error(e); } }); }
+  /* Phép tính chỉ chạy lại khi số đầu vào đổi (bảng tải lại) hoặc bộ lọc của chính phép tính đó đổi (dash.khoaLoc).
+     Đổi tháng, đổi trang, đổi khổ màn hình: dùng lại kết quả đã tính, không tính lại toàn bộ. */
   function chay(id){
-    if (kq[id]) return kq[id];
     var c = calcs[id];
     var vao = c.inputs.map(function(i){ return calcs[i] ? chay(i) : (ds[i] || { status:'missing' }); });
     var chua = vao.filter(function(x){ return x.status !== 'ok'; })[0];
     if (chua) return { status: chua.status === 'error' ? 'error' : 'loading', data:[], rows:[], message: chua.message };
-    try { var d = c.fn.apply(null, vao.map(function(x, j){ return window.dash.locVao ? window.dash.locVao(id, c.inputs[j], x.data) : x.data; }));   /* locVao: trang lọc đầu vào (VD theo hệ thống) */ var r = { status:'ok', data:d, rows:Array.isArray(d)?d:[], columns:Array.isArray(d)&&d[0]?Object.keys(d[0]):[], meta:[] }; kq[id] = r; return r; }
+    var khoa = window.dash.khoaLoc ? window.dash.khoaLoc(id) : '', cu = kq[id];
+    if (cu && cu.khoa === khoa && cu.vao.length === vao.length && cu.vao.every(function(d, j){ return d === vao[j].data; })) return cu.r;
+    try { var d = c.fn.apply(null, vao.map(function(x, j){ return window.dash.locVao ? window.dash.locVao(id, c.inputs[j], x.data) : x.data; }));   /* locVao: trang lọc đầu vào (VD theo hệ thống) */ var r = { status:'ok', data:d, rows:Array.isArray(d)?d:[], columns:Array.isArray(d)&&d[0]?Object.keys(d[0]):[], meta:[] };
+      kq[id] = { khoa:khoa, vao:vao.map(function(x){ return x.data; }), r:r }; return r; }
     catch(e){ console.error('Phép tính ' + id + ' lỗi', e); return { status:'error', data:[], rows:[], message:String(e.message||e) }; }
   }
   window.dash = {
@@ -1076,6 +1080,7 @@ let gHt = ''; try { gHt = localStorage.getItem('bcLocHeThong') || ''; } catch (e
 const hopLoc = (h) => !gHt || nhomHt(h) === gHt;
 const LOC_SELLIN = ['tong_quan', 'he_thong', 'brand', 'ngay', 'sku'];   // các phép tính của trang Sell-in
 let soKv = '';   // lọc khu vực trang Sell-out: '' | 'HCM' | 'Tỉnh'
+dash.khoaLoc = (calcId) => (LOC_SELLIN.includes(calcId) ? gHt : '') + '|' + (['so_ky', 'so_ch', 'so_sp'].includes(calcId) ? soKv : '');   // bộ lọc mỗi phép tính phụ thuộc (khớp với locVao bên dưới)
 dash.locVao = (calcId, inputId, data) => {
   if (soKv && inputId === 'so_rows' && ['so_ky', 'so_ch', 'so_sp'].includes(calcId)) return data.filter((r) => r.khu_vuc === soKv);
   return gHt && LOC_SELLIN.includes(calcId) && (inputId === 'sellin' || inputId === 'don_hang') ? data.filter((r) => hopLoc(r.he_thong)) : data;
