@@ -121,10 +121,10 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     var vao = c.inputs.map(function(i){ return calcs[i] ? chay(i) : (ds[i] || { status:'missing' }); });
     var chua = vao.filter(function(x){ return x.status !== 'ok'; })[0];
     if (chua) return { status: chua.status === 'error' ? 'error' : 'loading', data:[], rows:[], message: chua.message };
-    var khoa = window.dash.khoaLoc ? window.dash.khoaLoc(id) : '', cu = kq[id];
-    if (cu && cu.khoa === khoa && cu.vao.length === vao.length && cu.vao.every(function(d, j){ return d === vao[j].data; })) return cu.r;
+    var khoa = window.dash.khoaLoc ? window.dash.khoaLoc(id) : '', nho = kq[id] || (kq[id] = new Map()), cu = nho.get(khoa);   // nhớ kết quả của vài bộ lọc gần nhất
+    if (cu && cu.vao.length === vao.length && cu.vao.every(function(d, j){ return d === vao[j].data; })) return cu.r;
     try { var d = c.fn.apply(null, vao.map(function(x, j){ return window.dash.locVao ? window.dash.locVao(id, c.inputs[j], x.data) : x.data; }));   /* locVao: trang lọc đầu vào (VD theo hệ thống) */ var r = { status:'ok', data:d, rows:Array.isArray(d)?d:[], columns:Array.isArray(d)&&d[0]?Object.keys(d[0]):[], meta:[] };
-      kq[id] = { khoa:khoa, vao:vao.map(function(x){ return x.data; }), r:r }; return r; }
+      nho.delete(khoa); nho.set(khoa, { vao:vao.map(function(x){ return x.data; }), r:r }); if (nho.size > 6) nho.delete(nho.keys().next().value); return r; }
     catch(e){ console.error('Phép tính ' + id + ' lỗi', e); return { status:'error', data:[], rows:[], message:String(e.message||e) }; }
   }
   window.dash = {
@@ -1050,7 +1050,14 @@ const tipShow = (box, tip, ev, html) => {
   tip.style.left = x + 'px'; tip.style.top = y + 'px';
 };
 const line = (txt, cls, color) => { const d = document.createElement('div'); if (cls) d.className = cls; if (color) { const s = document.createElement('span'); s.className = 'sv-sw'; s.style.background = color; d.append(s); } d.append(txt); return d; };
-const measure = (svg, texts) => { const t = svg.append('text').attr('font-size', 'var(--cds-font-size-caption)'); let w = 0; for (const s of texts) { t.text(s); w = Math.max(w, t.node().getComputedTextLength()); } t.remove(); return w; };
+/* Đo độ rộng chữ nhãn biểu đồ bằng canvas: không bắt trình duyệt dàn trang lại (cách cũ mất ~20 ms mỗi lần đo) */
+let doChuCtx = null, doChuFont = '';
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { doChuFont = ''; });
+const measure = (svg, texts) => {
+  if (!doChuCtx) doChuCtx = document.createElement('canvas').getContext('2d');
+  if (!doChuFont) { const cs = getComputedStyle(svg.node()); doChuFont = (cs.getPropertyValue('--cds-font-size-caption').trim() || '12px') + ' ' + cs.fontFamily; }
+  doChuCtx.font = doChuFont; let w = 0; for (const s of texts) w = Math.max(w, doChuCtx.measureText(String(s)).width); return w;
+};
 
 // ---------- month filter
 const sel = document.getElementById('sv-thang');
@@ -1120,7 +1127,15 @@ const skuHt = document.getElementById('sku-ht'), skuCh = document.getElementById
 skuHt.addEventListener('change', () => { skuCh.value = ''; drawSku(); });
 skuCh.addEventListener('change', () => drawSku());
 // Tên điểm nhận hàng gọn: bỏ phần ghi chú sau dấu " - " và chữ "Hàng đổi cho"
-const tenCh = (s) => String(s || '').split(/\s+-|-\s+/)[0].replace(/^\s*hàng đổi cho\s*/i, '').trim() || '(Không ghi điểm nhận)';
+const tenChGoc = (s) => String(s || '').split(/\s+-|-\s+/)[0].replace(/^\s*hàng đổi cho\s*/i, '').trim() || '(Không ghi điểm nhận)';
+const tenChNho = new Map();
+const tenCh = (s) => { let v = tenChNho.get(s); if (v === undefined) { v = tenChGoc(s); tenChNho.set(s, v); } return v; };
+/* Chia sẵn dòng theo tháng (mỗi bảng số chia 1 lần, dùng lại đến khi bảng tải lại): khỏi lọc cả bảng mỗi lần vẽ */
+const chiaThang = new WeakMap();
+const theoThang = (data, thangCua) => { let m = chiaThang.get(data); if (!m) { m = new Map(); for (const r of data) { const k = thangCua(r); let l = m.get(k); if (!l) m.set(k, (l = [])); l.push(r); } chiaThang.set(data, m); } return m; };
+const thangSi = (r) => r.thang, thangCh = (r) => String(r.ngay).slice(0, 7);
+const dongKy = (data, thangCua) => { const m = theoThang(data, thangCua); if (skuThang !== 'ca-nam') return m.get(skuThang) || []; const ra = []; for (const [k, l] of m) if (k.slice(0, 4) === namCN) ra.push(...l); return ra; };
+const dongThang = (data, thangCua, t) => theoThang(data, thangCua).get(t) || [];
 const thuanR = (r) => (Number(r.doanh_so) || 0) - (Number(r.chiet_khau) || 0) - (Number(r.tra_lai) || 0);
 function gomSku(rows, dvt) {
   const n = (x) => Number(x) || 0, g = new Map(); let tot = 0;
@@ -1133,7 +1148,7 @@ function gomSku(rows, dvt) {
 }
 function drawSku() {
   const si = dash.data('sellin');
-  const raw = si.status === 'ok' && skuThang ? si.data.filter((r) => khopKy(r.thang) && hopLoc(r.he_thong)) : [];
+  const raw = si.status === 'ok' && skuThang ? dongKy(si.data, thangSi).filter((r) => hopLoc(r.he_thong)) : [];
   const tongHt = new Map(); raw.forEach((r) => tongHt.set(r.he_thong, (tongHt.get(r.he_thong) || 0) + thuanR(r)));
   const hts = [...tongHt.keys()].sort((a, b) => tongHt.get(b) - tongHt.get(a));
   const htCu = skuHt.value;
@@ -1147,7 +1162,7 @@ function drawSku() {
       dash.can('sellin_ch');
       skuCh.replaceChildren(new Option(ch.status === 'error' ? 'Chưa tải được số theo cửa hàng' : 'Đang tải danh sách cửa hàng…', '')); skuCh.disabled = true;
     } else {
-      const chRows = ch.data.filter((r) => khopKy(String(r.ngay).slice(0, 7)) && r.he_thong === ht);
+      const chRows = dongKy(ch.data, thangCh).filter((r) => r.he_thong === ht);
       const chs = [...new Set(chRows.map((r) => tenCh(r.diem_nhan)))].sort((a, b) => a.localeCompare(b, 'vi')), chCu = skuCh.value;
       skuCh.replaceChildren(new Option(chs.length ? `Tất cả (${chs.length} điểm)` : 'Tháng này chưa có số theo cửa hàng', ''), ...chs.map((c) => new Option(c, c)));
       skuCh.disabled = !chs.length; skuCh.value = chs.includes(chCu) ? chCu : '';
@@ -1159,13 +1174,13 @@ function drawSku() {
   // So với tháng trước: cùng phạm vi đang xem (cả kênh / hệ thống / điểm nhận); tháng mới nhất chưa hết tháng thì so cùng các ngày của tháng trước
   const prevMap = new Map();
   if (si.status === 'ok' && skuThang && skuThang !== 'ca-nam') {   // cả năm: chưa có năm trước để so
-    const thangs = [...new Set(si.data.map((r) => r.thang))].sort();
-    const ngayCuoi = skuThang === thangs[thangs.length - 1] ? si.data.filter((r) => r.thang === skuThang).map((r) => r.ngay).sort().pop().slice(8, 10) : '99';
+    const thangs = [...theoThang(si.data, thangSi).keys()].sort();
+    const ngayCuoi = skuThang === thangs[thangs.length - 1] ? dongThang(si.data, thangSi, skuThang).map((r) => r.ngay).sort().pop().slice(8, 10) : '99';
     const pm = prevOf(skuThang), chD = dash.data('sellin_ch');
     let prevRaw;
-    if (ht && skuCh.value && chD.status === 'ok') prevRaw = chD.data.filter((r) => String(r.ngay).slice(0, 7) === pm && r.he_thong === ht && tenCh(r.diem_nhan) === skuCh.value);
-    else if (ht) prevRaw = si.data.filter((r) => r.thang === pm && r.he_thong === ht);
-    else prevRaw = si.data.filter((r) => r.thang === pm && hopLoc(r.he_thong));
+    if (ht && skuCh.value && chD.status === 'ok') prevRaw = dongThang(chD.data, thangCh, pm).filter((r) => r.he_thong === ht && tenCh(r.diem_nhan) === skuCh.value);
+    else if (ht) prevRaw = dongThang(si.data, thangSi, pm).filter((r) => r.he_thong === ht);
+    else prevRaw = dongThang(si.data, thangSi, pm).filter((r) => hopLoc(r.he_thong));
     prevRaw.filter((r) => String(r.ngay).slice(8, 10) <= ngayCuoi).forEach((r) => prevMap.set(r.ma_hang, (prevMap.get(r.ma_hang) || 0) + thuanR(r)));
   }
   goc = goc.map((x) => { const p = prevMap.get(x.ma_hang); return { ...x, tang: p > 0 ? x.thuan / p - 1 : null }; });
@@ -1199,7 +1214,7 @@ function drawCh() {
   const ch = dash.data('sellin_ch'), si = dash.data('sellin');
   if (!skuThang) return;
   if (ch.status !== 'ok') { dash.can('sellin_ch'); note.textContent = ch.status === 'error' ? 'Chưa tải được số theo cửa hàng.' : 'Đang tải số theo cửa hàng…'; tb.replaceChildren(); tf.replaceChildren(); return; }
-  const thang = ch.data.filter((r) => khopKy(String(r.ngay).slice(0, 7)) && hopLoc(r.he_thong));
+  const thang = dongKy(ch.data, thangCh).filter((r) => hopLoc(r.he_thong));
   const tongHt = new Map(); thang.forEach((r) => tongHt.set(r.he_thong, (tongHt.get(r.he_thong) || 0) + thuanR(r)));
   const hts = [...tongHt.keys()].sort((a, b) => tongHt.get(b) - tongHt.get(a)), htCu = chHt.value;
   chHt.replaceChildren(new Option(gHt ? `Tất cả ${gHt}` : 'Tất cả', ''), ...hts.map((h) => new Option(h, h))); chHt.value = hts.includes(htCu) ? htCu : '';
@@ -1212,10 +1227,10 @@ function drawCh() {
     const x = g.get(k); x.thuan += t; if (KHOA_BR[r.brand]) x[KHOA_BR[r.brand]] += t; if ((Number(r.doanh_so) || 0) > 0) x.sku.add(r.ma_hang);
   }
   // So với tháng trước: cùng các ngày nếu tháng đang xem là tháng mới nhất (chưa hết tháng)
-  const thangs = si.status === 'ok' ? [...new Set(si.data.map((r) => r.thang))].sort() : [];
-  const ngayCuoi = thangs.length && skuThang === thangs[thangs.length - 1] ? si.data.filter((r) => r.thang === skuThang).map((r) => r.ngay).sort().pop().slice(8, 10) : '99';
+  const thangs = si.status === 'ok' ? [...theoThang(si.data, thangSi).keys()].sort() : [];
+  const ngayCuoi = thangs.length && skuThang === thangs[thangs.length - 1] ? dongThang(si.data, thangSi, skuThang).map((r) => r.ngay).sort().pop().slice(8, 10) : '99';
   const pm = skuThang === 'ca-nam' ? '' : prevOf(skuThang), truoc = new Map();
-  ch.data.filter((r) => pm && String(r.ngay).slice(0, 7) === pm && hopLoc(r.he_thong) && trong(r) && String(r.ngay).slice(8, 10) <= ngayCuoi)
+  (pm ? dongThang(ch.data, thangCh, pm) : []).filter((r) => hopLoc(r.he_thong) && trong(r) && String(r.ngay).slice(8, 10) <= ngayCuoi)
     .forEach((r) => { const k = r.he_thong + '|' + tenCh(r.diem_nhan); truoc.set(k, (truoc.get(k) || 0) + thuanR(r)); });
   const q = boDauCh(document.getElementById('ch-q').value);
   const rows = [...g.entries()].map(([k, { sku, ...x }]) => { const p = truoc.get(k); return { ...x, so_sku: sku.size, tang: p > 0 ? x.thuan / p - 1 : null, ty_trong: tong ? x.thuan / tong : null }; })
@@ -1499,8 +1514,13 @@ function veCaNam(Y) {
 document.getElementById('sv-legend').replaceChildren(...BRANDS.map((b, i) => line(b, null, dash.colors[i])));
 
 // ---------- main draw
+let veSiTruoc = null;   // lần vẽ trước: số, bộ lọc, tháng, khổ giống hệt thì không vẽ lại (VD quay lại tab Sell-in)
 function drawSellIn() {
   const tq = dash.data('tong_quan'), hs = dash.data('he_thong'), br = dash.data('brand'), ng = dash.data('ngay'), sk = dash.data('sku');
+  const veNay = [tq.status, tq.data, hs.data, br.data, ng.data, sk.data, dash.data('sellin').data, dash.data('sellin_ch').data, dash.data('sellin_ch').status,
+    dash.params().thang, gHt, ghiChu, ghiChuCo, document.getElementById('c-thang').clientWidth];
+  if (veSiTruoc && veSiTruoc.length === veNay.length && veSiTruoc.every((x, i) => x === veNay[i])) return;
+  veSiTruoc = veNay;
   const kpiIds = ['k-thuan', 'k-ds', 'k-tra', 'k-don', 'k-diem'];
   if (tq.status !== 'ok') {
     if (tq.status === 'error' || tq.status === 'missing') { kpiIds.forEach((id) => setText(id, '—')); document.getElementById('sv-lede').textContent = 'Chưa tải được dữ liệu.'; }

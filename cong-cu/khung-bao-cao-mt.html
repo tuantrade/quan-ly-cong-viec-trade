@@ -75,10 +75,10 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
     var vao = c.inputs.map(function(i){ return calcs[i] ? chay(i) : (ds[i] || { status:'missing' }); });
     var chua = vao.filter(function(x){ return x.status !== 'ok'; })[0];
     if (chua) return { status: chua.status === 'error' ? 'error' : 'loading', data:[], rows:[], message: chua.message };
-    var khoa = window.dash.khoaLoc ? window.dash.khoaLoc(id) : '', cu = kq[id];
-    if (cu && cu.khoa === khoa && cu.vao.length === vao.length && cu.vao.every(function(d, j){ return d === vao[j].data; })) return cu.r;
+    var khoa = window.dash.khoaLoc ? window.dash.khoaLoc(id) : '', nho = kq[id] || (kq[id] = new Map()), cu = nho.get(khoa);   // nhớ kết quả của vài bộ lọc gần nhất
+    if (cu && cu.vao.length === vao.length && cu.vao.every(function(d, j){ return d === vao[j].data; })) return cu.r;
     try { var d = c.fn.apply(null, vao.map(function(x, j){ return window.dash.locVao ? window.dash.locVao(id, c.inputs[j], x.data) : x.data; }));   /* locVao: trang lọc đầu vào (VD theo hệ thống) */ var r = { status:'ok', data:d, rows:Array.isArray(d)?d:[], columns:Array.isArray(d)&&d[0]?Object.keys(d[0]):[], meta:[] };
-      kq[id] = { khoa:khoa, vao:vao.map(function(x){ return x.data; }), r:r }; return r; }
+      nho.delete(khoa); nho.set(khoa, { vao:vao.map(function(x){ return x.data; }), r:r }); if (nho.size > 6) nho.delete(nho.keys().next().value); return r; }
     catch(e){ console.error('Phép tính ' + id + ' lỗi', e); return { status:'error', data:[], rows:[], message:String(e.message||e) }; }
   }
   window.dash = {
