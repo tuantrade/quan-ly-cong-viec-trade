@@ -189,6 +189,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .g-lab{padding:6px 10px;font-size:13px;line-height:1.3;border-right:1px solid var(--line)}
 .g-lab b{display:block}
 .g-lab.chuoi-dau{border-top:2px solid var(--line)}
+.g-row.chuoi-hang .g-lab,.gantt.nam .g-row.chuoi-hang .g-lab{border-top:2px solid var(--line);padding-top:10px;padding-bottom:4px;font-size:1.05em;background:var(--soft)}.g-row.chuoi-hang .g-track{height:auto;min-height:0;background:var(--soft);border-top:2px solid var(--line)}
 .g-track{position:relative;min-height:34px}
 .g-mon{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);font-size:12px;color:var(--muted);padding:8px 0 0 4px;white-space:nowrap;overflow:hidden}
 .g-sep{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
@@ -1625,7 +1626,7 @@ function renderLichPost(){
       const bd=x.bd<dau?dau:x.bd, kt=x.kt>cuoi?cuoi:x.kt;
       return `<button type="button" class="g-bar ky-post ${x.nguon==='Dự kiến'?'du-kien':''}" data-lp27="${esc(x.ma_dong)}" data-nhan27="${esc(x0.nhan_hang||'')}" style="left:${pct(bd)}%;width:calc(${(diff(bd,kt)+1)/tongNgay*100}% - 2px);top:${5+l*28}px" title="${esc(x.he_thong+' · kỳ '+(x.ma_ky||'—')+'\n'+fd(x.bd)+' – '+fd(x.kt)+'\n'+(x.nguon||'')+' · chưa có chương trình')}">${esc(x.ma_ky||fd(x.bd).slice(0,5))}</button>`; }).join('');
     const dauChuoi=x0.chuoi!==chuoiTruoc; chuoiTruoc=x0.chuoi;
-    return `<div class="g-row"><div class="g-lab ${dauChuoi?'chuoi-dau':''}">${dauChuoi?`<b>${esc(x0.chuoi||'—')}</b>`:''}${x0.nhan_hang?brTag(x0.nhan_hang):''}${!/all\s*stores?/i.test(x0.sieu_thi)&&x0.sieu_thi?(x0.nhan_hang?' · ':'')+esc(x0.sieu_thi):(x0.nhan_hang?'':'—')}</div><div class="g-track" style="height:${10+Math.max(1,lan.length)*28}px">${nenThang}${homNay}${bars}</div></div>`; }).join('');
+    return (dauChuoi?`<div class="g-row chuoi-hang"><div class="g-lab"><b>${esc(x0.chuoi||'—')}</b></div><div class="g-track">${nenThang}</div></div>`:'')+`<div class="g-row"><div class="g-lab">${x0.nhan_hang?brTag(x0.nhan_hang):''}${!/all\s*stores?/i.test(x0.sieu_thi)&&x0.sieu_thi?(x0.nhan_hang?' · ':'')+esc(x0.sieu_thi):(x0.nhan_hang?'':'—')}</div><div class="g-track" style="height:${10+Math.max(1,lan.length)*28}px">${nenThang}${homNay}${bars}</div></div>`; }).join('');
   // Hệ thống có lịch kỳ nhưng chưa có dòng nào trong lịch chương trình: 1 dòng kỳ riêng
   const rowsKy=[...kyTheoHt.keys()].filter(k=>!daCoKy.has(k) && (!L.chuoi||k===khoaHtCt(L.chuoi))).map(k=>{
     const ds=kyTheoHt.get(k).filter(x=>x.bd<=cuoi && x.kt>=dau).sort((a,b)=>a.bd.localeCompare(b.bd)); if(!ds.length) return '';
