@@ -1604,7 +1604,7 @@ function renderLichPost(){
   const homNay=(t>=dau&&t<=cuoi)?`<div class="g-today" style="left:${pct(t)}%" title="Hôm nay"></div>`:'';
   let chuoiTruoc='';
   /* Dòng "Kỳ post" của mỗi hệ thống (tab LỊCH KỲ POST trong file kế hoạch): đặt trên các dòng nhãn của hệ thống đó; ô viền đứt = kỳ dự kiến */
-  const kyTheoHt=new Map(); ky27().forEach(x=>{ const k=khoaHtCt(x.he_thong); (kyTheoHt.get(k)||kyTheoHt.set(k,[]).get(k)).push(x); });
+  const kyTheoHt=new Map(); ky27().filter(x=>((String(x.tab||'').match(/\d{4}/)||[x.bd.slice(0,4)])[0])<=L.nam).forEach(x=>{ const k=khoaHtCt(x.he_thong);   // chỉ hiện từ năm của tab lịch kỳ (VD tab 2027 thì xem năm 2026 không có dòng kỳ) (kyTheoHt.get(k)||kyTheoHt.set(k,[]).get(k)).push(x); });
   const daVeKy=new Set();
   const dongKy=(k, ten)=>{ if(daVeKy.has(k)) return ''; daVeKy.add(k);
     const ds=(kyTheoHt.get(k)||[]).filter(x=>x.bd<=cuoi && x.kt>=dau).sort((a,b)=>a.bd.localeCompare(b.bd)); if(!ds.length) return '';
