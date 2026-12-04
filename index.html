@@ -336,6 +336,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .g-bar.tt-info,.g-legend i.tt-info{background:var(--info-soft);color:var(--info);border-color:transparent}
 .g-bar.tt-cho-st,.g-legend i.tt-cho-st{background:#fde6cf;color:#b45309;border:1.5px dashed #d97706}
 .g-bar.tt-ok,.g-legend i.tt-ok{background:var(--ok-soft);color:var(--ok);border-color:transparent;font-weight:600}
+.g-row.ky-row .g-track{background:var(--soft)}.g-bar.ky-post{background:#e8eef7;color:#284a7a;border:1px solid #9db3d3;font-weight:600}
 .g-bar.du-kien{background:transparent;border:1.5px dashed var(--muted);color:var(--muted)}
 .g-bar.tt-xong,.g-legend i.tt-xong{background:var(--ok);color:#fff;border-color:transparent;font-weight:600}.pill.tt-xong{background:var(--ok);color:#fff}
 .g-bar.tt-bad,.g-legend i.tt-bad{background:var(--bad-soft);color:var(--bad);border-color:transparent;text-decoration:line-through}
@@ -814,7 +815,7 @@ function renderNow(){
   if(view==='hoat-dong' && selectedId && acts.find(a=>a.id===selectedId)) html+=renderDetail(acts.find(a=>a.id===selectedId));
   else if(view==='hoat-dong') html+=renderList();
   else if(view==='lich-viec') html+=renderCal();
-  else if(view==='lich-post') html+=renderLichPost()+(lich27.length?renderLichPost27():'');
+  else if(view==='lich-post') html+=renderLichPost();
   else if(view==='lich-post-2027') html+=renderLichPost27();
   else if(view==='gia') html+=renderGia();
   else if(view==='bao-cao-tuan') html+=renderBaoCaoTuan();
@@ -1587,7 +1588,7 @@ function renderLichPost(){
   const L=lichLoc;
   const dsChuoi=[...new Set(lichPost.map(x=>x.chuoi).filter(Boolean))];
   const dsNhan=[...new Set(lichPost.map(x=>x.nhan_hang).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
-  const thangMin=thangCua(lichPost.reduce((m,x)=>x.ngay_bat_dau<m?x.ngay_bat_dau:m,'9999-12-31')), thangMax=thangCua(lichPost.reduce((m,x)=>x.ngay_ket_thuc>m?x.ngay_ket_thuc:m,'0000-01-01'));
+  const thangMin=thangCua(lichPost.reduce((m,x)=>x.ngay_bat_dau<m?x.ngay_bat_dau:m,'9999-12-31')), thangMax=thangCua([...lichPost.map(x=>x.ngay_ket_thuc), ...ky27().map(x=>x.kt)].reduce((m,d)=>d>m?d:m,'0000-01-01'));
   const dsThang=[]; for(let m=thangMin; m<=thangMax && dsThang.length<60; m=themThang(m,1)) dsThang.push(m);
   const K=khungNam(L,dsThang,t), so=K.so, dau=K.dau, cuoi=K.cuoi, tongNgay=K.tongNgay;
   const pct=d=>(diff(dau,d)/tongNgay*100);
@@ -1602,6 +1603,15 @@ function renderLichPost(){
   const nenThang=thangs.map((m,i)=>i?`<div class="g-sep" style="left:${pct(m+'-01')}%"></div>`:'').join('');
   const homNay=(t>=dau&&t<=cuoi)?`<div class="g-today" style="left:${pct(t)}%" title="Hôm nay"></div>`:'';
   let chuoiTruoc='';
+  /* Dòng "Kỳ post" của mỗi hệ thống (tab LỊCH KỲ POST trong file kế hoạch): đặt trên các dòng nhãn của hệ thống đó; ô viền đứt = kỳ dự kiến */
+  const kyTheoHt=new Map(); ky27().forEach(x=>{ const k=khoaHtCt(x.he_thong); (kyTheoHt.get(k)||kyTheoHt.set(k,[]).get(k)).push(x); });
+  const daVeKy=new Set();
+  const dongKy=(k, ten)=>{ if(daVeKy.has(k)) return ''; daVeKy.add(k);
+    const ds=(kyTheoHt.get(k)||[]).filter(x=>x.bd<=cuoi && x.kt>=dau).sort((a,b)=>a.bd.localeCompare(b.bd)); if(!ds.length) return '';
+    const lan=[]; const bars=ds.map(x=>{ let l=lan.findIndex(e=>e<x.bd); if(l<0){ l=lan.length; lan.push(''); } lan[l]=x.kt;
+      const bd=x.bd<dau?dau:x.bd, kt=x.kt>cuoi?cuoi:x.kt, nhan=/offpost/i.test(x.he_thong)?'Off ':/onpost/i.test(x.he_thong)?'On ':'';
+      return `<button type="button" class="g-bar ky-post ${x.nguon==='Dự kiến'?'du-kien':''}" data-lp27="${esc(x.ma_dong)}" data-nhan27="" style="left:${pct(bd)}%;width:calc(${(diff(bd,kt)+1)/tongNgay*100}% - 2px);top:${5+l*28}px" title="${esc(x.he_thong+' · kỳ '+(x.ma_ky||'—')+'\n'+fd(x.bd)+' – '+fd(x.kt)+(x.nguon?'\n'+x.nguon:''))}">${esc(nhan+(x.ma_ky||fd(x.bd).slice(0,5)))}</button>`; }).join('');
+    return `<div class="g-row ky-row"><div class="g-lab chuoi-dau"><b>${esc(ten)}</b> <span class="muted">· kỳ post</span></div><div class="g-track" style="height:${10+Math.max(1,lan.length)*28}px">${nenThang}${homNay}${bars}</div></div>`; };
   const rows=hang.map(([k,ds])=>{
     ds.sort((a,b)=>a.ngay_bat_dau.localeCompare(b.ngay_bat_dau)); const lan=[];
     const bars=ds.map(x=>{ let l=lan.findIndex(e=>e<x.ngay_bat_dau); if(l<0){ l=lan.length; lan.push(''); } lan[l]=x.ngay_ket_thuc;
@@ -1610,7 +1620,8 @@ function renderLichPost(){
       const tt=ttCua(x), chot=chotCua(x);
       return `<button type="button" class="g-bar ${tt?'tt-'+TT_LP_CLS[tt.trang_thai]:(x.loai==='onpost'?'on':x.loai==='offpost'?'off':'')} ${co?'co':''} ${chot?'chot':''}" data-lp="${x.id}" style="left:${pct(bd)}%;width:calc(${(diff(bd,kt)+1)/tongNgay*100}% - 2px);top:${5+l*28}px" title="${esc(fd(x.ngay_bat_dau)+' – '+fd(x.ngay_ket_thuc)+'\n'+(tt?'Trạng thái: '+TT_LP_TEN[tt.trang_thai]+'\n':'Trạng thái: chưa cập nhật\n')+(chot?'◆ Đã chốt CTKM (file CẬP NHẬT CTKM)\n':'')+x.noi_dung)}">${chot?'◆ ':''}${tt&&tt.trang_thai==='st_duyet'?'✔ ':tt&&tt.trang_thai==='st_tu_choi'?'✕ ':co?'✓ ':''}${esc(dongDau(x.noi_dung))}</button>`; }).join('');
     const x0=ds[0]; const dauChuoi=x0.chuoi!==chuoiTruoc; chuoiTruoc=x0.chuoi;
-    return `<div class="g-row"><div class="g-lab ${dauChuoi?'chuoi-dau':''}">${dauChuoi?`<b>${esc(x0.chuoi||'—')}</b>`:''}${x0.nhan_hang?brTag(x0.nhan_hang):''}${!/all\s*stores?/i.test(x0.sieu_thi)&&x0.sieu_thi?(x0.nhan_hang?' · ':'')+esc(x0.sieu_thi):(x0.nhan_hang?'':'—')}</div><div class="g-track" style="height:${10+lan.length*28}px">${nenThang}${homNay}${bars}</div></div>`; }).join('');
+    return (dauChuoi?dongKy(khoaHtCt(x0.chuoi), x0.chuoi):'')+`<div class="g-row"><div class="g-lab ${dauChuoi?'chuoi-dau':''}">${dauChuoi?`<b>${esc(x0.chuoi||'—')}</b>`:''}${x0.nhan_hang?brTag(x0.nhan_hang):''}${!/all\s*stores?/i.test(x0.sieu_thi)&&x0.sieu_thi?(x0.nhan_hang?' · ':'')+esc(x0.sieu_thi):(x0.nhan_hang?'':'—')}</div><div class="g-track" style="height:${10+lan.length*28}px">${nenThang}${homNay}${bars}</div></div>`; }).join('');
+  const rowsKy=[...kyTheoHt.keys()].filter(k=>!L.chuoi||k===khoaHtCt(L.chuoi)).map(k=>dongKy(k, (kyTheoHt.get(k)[0].he_thong||'').replace(/s*((on|off)post)/i,''))).join('');
   const sapToi=loc.filter(x=>x.ngay_bat_dau>=t && x.ngay_bat_dau<=addDays(t,45)).sort((a,b)=>a.ngay_bat_dau.localeCompare(b.ngay_bat_dau));
   const ganDay=loc.filter(x=>x.ngay_ket_thuc<t && x.ngay_ket_thuc>=addDays(t,-60)).sort((a,b)=>b.ngay_ket_thuc.localeCompare(a.ngay_ket_thuc));
   const opt=(arr,sel,blank)=>`<option value="">${blank}</option>`+arr.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
@@ -1627,7 +1638,7 @@ function renderLichPost(){
     <details class="g-chu"><summary>Chú thích màu</summary><div class="g-legend">${TT_LP.map(([k,t,c])=>`<span><i class="tt-${c}"></i>${t}</span>`).join('')}</div>
     <div class="g-legend"><span style="font-weight:600">Chưa cập nhật trạng thái:</span><span><i class="chot-mau"></i>◆ Đã chốt CTKM (có trong file CẬP NHẬT CTKM)</span><span><i style="background:var(--info-soft)"></i>Onpost</span><span><i style="background:var(--warn-soft)"></i>Offpost</span><span><i style="background:var(--soft);border:1px solid var(--line)"></i>Không ghi loại</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>✓ đã có hoạt động trong app</span><span><i style="background:var(--bad);opacity:.55;width:3px"></i>Hôm nay</span></div></details>
     <p class="hint g-goi">Bấm vào một thanh để xem chi tiết${laKhach()?'':' và tạo hoạt động CTKM'}.</p>
-    ${rows?`<div class="scroll lp-cuon" data-lp-k="lp"><div class="gantt nam" style="--so:${so}"><div class="g-row head"><div class="g-lab"><b>Chuỗi · nhãn</b></div><div class="g-track" style="min-height:30px">${thangs.map((m,i)=>`<div class="g-mon" style="left:${pct(m+'-01')}%;width:${(diff(m+'-01',addDays(themThang(m,1)+'-01',-1))+1)/tongNgay*100}%">${tenThang(m)}</div>`).join('')}${homNay}</div></div>${rows}</div></div>`:'<div class="empty">Năm này chưa có chương trình nào.</div>'}
+    ${(rows+rowsKy)?`<div class="scroll lp-cuon" data-lp-k="lp"><div class="gantt nam" style="--so:${so}"><div class="g-row head"><div class="g-lab"><b>Chuỗi · nhãn</b></div><div class="g-track" style="min-height:30px">${thangs.map((m,i)=>`<div class="g-mon" style="left:${pct(m+'-01')}%;width:${(diff(m+'-01',addDays(themThang(m,1)+'-01',-1))+1)/tongNgay*100}%">${tenThang(m)}</div>`).join('')}${homNay}</div></div>${rows}${rowsKy}</div></div>`:'<div class="empty">Năm này chưa có chương trình nào.</div>'}
   </section>
   <section class="card"><div class="card-h"><h2>Sắp bắt đầu (45 ngày tới)</h2><p>${sapToi.length} chương trình · cột “Hoạt động” cho biết đã tạo CTKM trong app chưa</p></div>${sapToi.length?`<div class="scroll"><table><thead><tr><th>Bắt đầu</th><th>Chuỗi</th><th>Nhãn</th><th>Loại</th><th>Trạng thái</th><th>Nội dung</th><th>Hoạt động trong app</th></tr></thead><tbody>${
     sapToi.map(x=>{ const hd=hdCuaLp(x); return `<tr><td class="num">${fd(x.ngay_bat_dau)}<div class="sub">đến ${fd(x.ngay_ket_thuc)}</div></td><td>${esc(x.chuoi)}</td><td>${brTag(x.nhan_hang)}</td><td>${LOAI_LP[x.loai]}</td><td>${pillTtLp(x)}${chipChot(x)}</td><td><button type="button" class="link" data-lp="${x.id}">${esc(dongDau(x.noi_dung))}</button></td><td>${hd.length?hd.map(a=>`<button type="button" class="link" data-open="${esc(a.id)}">${esc(a.ten)}</button>`).join('<br>'):`<button class="btn sm" data-tao-lp="${x.id}" type="button">Tạo CTKM</button>`}</td></tr>`; }).join('')
