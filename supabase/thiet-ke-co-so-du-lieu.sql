@@ -1439,3 +1439,11 @@ grant select on public.ket_qua_nap to authenticated;
 delete from public.nguon_coop_ban b
 where exists (select 1 from public.nguon_coop_ban m where m.tu_ngay = b.tu_ngay and m.den_ngay > b.den_ngay);
 update public.trang_thai_nguon set so_dong = (select count(*) from public.nguon_coop_ban) where nguon = 'coop';
+
+-- =====================================================================
+-- LỊCH POST: thêm mốc cuối "③ Đã báo cáo kết quả – Hoàn tất" (04/12/2026)
+-- Chương trình hoàn tất khi qua đủ 3 mốc: BOD/CEO đã duyệt -> siêu thị đã duyệt -> đã báo cáo kết quả
+-- =====================================================================
+alter table public.trang_thai_lp drop constraint if exists trang_thai_lp_trang_thai_check;
+alter table public.trang_thai_lp add constraint trang_thai_lp_trang_thai_check
+  check (trang_thai in ('dang_soan', 'cho_ceo', 'ceo_duyet', 'da_dang_ky', 'st_duyet', 'da_bao_cao', 'st_tu_choi'));

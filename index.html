@@ -336,6 +336,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .g-bar.tt-info,.g-legend i.tt-info{background:var(--info-soft);color:var(--info);border-color:transparent}
 .g-bar.tt-cho-st,.g-legend i.tt-cho-st{background:#fde6cf;color:#b45309;border:1.5px dashed #d97706}
 .g-bar.tt-ok,.g-legend i.tt-ok{background:var(--ok-soft);color:var(--ok);border-color:transparent;font-weight:600}
+.g-bar.tt-xong,.g-legend i.tt-xong{background:var(--ok);color:#fff;border-color:transparent;font-weight:600}.pill.tt-xong{background:var(--ok);color:#fff}
 .g-bar.tt-bad,.g-legend i.tt-bad{background:var(--bad-soft);color:var(--bad);border-color:transparent;text-decoration:line-through}
 .pill.tt-neutral{background:var(--soft);color:var(--muted)}.pill.tt-warn{background:var(--warn-soft);color:var(--warn)}.pill.tt-info{background:var(--info-soft);color:var(--info)}
 .pill.tt-cho-st{background:#fde6cf;color:#b45309;border:1px dashed #d97706}.pill.tt-ok{background:var(--ok-soft);color:var(--ok)}.pill.tt-bad{background:var(--bad-soft);color:var(--bad)}
@@ -498,8 +499,9 @@ let lich27 = [];   // Lịch post 2027 (4 hệ thống MT), đọc từ bo_so_ti
 let lichPost = [], dongBoLich = null, lichLoc = {chuoi:'', nhan:'', loai:'', tt:'', tu:'', soThang:'3', nam:''};
 /* Trạng thái chương trình Lịch post (bảng trang_thai_lp): Trade lên CTKM -> trình ký -> CEO duyệt -> KAM đăng ký -> siêu thị duyệt */
 let ttLp = new Map();
-const TT_LP = [['dang_soan','Đang soạn','neutral'],['cho_ceo','Chờ CEO duyệt','warn'],['ceo_duyet','CEO đã duyệt, chờ KAM đăng ký','info'],
-  ['da_dang_ky','Đã đăng ký, chờ siêu thị duyệt','cho-st'],['st_duyet','Siêu thị đã duyệt','ok'],['st_tu_choi','Siêu thị từ chối','bad']];
+/* Một chương trình HOÀN TẤT khi qua đủ 3 mốc: (1) trình duyệt CTKM, BOD/CEO đã duyệt; (2) siêu thị đã duyệt; (3) đã theo dõi, báo cáo kết quả */
+const TT_LP = [['dang_soan','Đang soạn','neutral'],['cho_ceo','Chờ CEO/BOD duyệt','warn'],['ceo_duyet','① BOD đã duyệt, chờ KAM đăng ký','info'],
+  ['da_dang_ky','Đã đăng ký, chờ siêu thị duyệt','cho-st'],['st_duyet','② Siêu thị đã duyệt, đang chạy / theo dõi','ok'],['da_bao_cao','③ Đã báo cáo kết quả – Hoàn tất','xong'],['st_tu_choi','Siêu thị từ chối','bad']];
 const TT_LP_TEN = Object.fromEntries(TT_LP.map(([k,t])=>[k,t])), TT_LP_CLS = Object.fromEntries(TT_LP.map(([k,,c])=>[k,c]));
 const khoaLp = x => [x.chuoi, x.sieu_thi, x.nhan_hang, x.loai, x.ngay_bat_dau, x.ngay_ket_thuc].map(v=>String(v||'').trim()).join('|');
 const ttCua = x => ttLp.get(khoaLp(x)) || null;
@@ -901,7 +903,7 @@ function demLen(){
   requestAnimationFrame(buoc);
 }
 /* ===== Kiểm soát CTKM theo Tờ trình 01/TTr-TM và thư BOD 2309: PO trước khi duyệt, báo cáo kết quả trong 10 ngày ===== */
-const TT_DA_DUYET = new Set(['ceo_duyet','da_dang_ky','st_duyet','st_tu_choi']);
+const TT_DA_DUYET = new Set(['ceo_duyet','da_dang_ky','st_duyet','da_bao_cao','st_tu_choi']);
 function ngayCeoDuyet(x){   // ngày đầu tiên chương trình được chuyển sang "CEO đã duyệt" (hoặc bước sau đó) trong app
   const t=ttCua(x); if(!t) return '';
   const ls=(t.lich_su||[]).filter(h=>TT_DA_DUYET.has(h.tt)).map(h=>String(h.luc||'').slice(0,10)).filter(Boolean).sort();
@@ -940,16 +942,19 @@ function renderBaoCao10(){
     .map(g=>{ const x={chuoi:g.ht, nhan_hang:g.brand, ngay_bat_dau:g.ntd_tu, ngay_ket_thuc:g.ntd_den,
         ten:(g.ky?'Kỳ '+g.ky+': ':'')+[...new Set(g.sp.map(s=>s.san_pham))].slice(0,3).join(', ')+(new Set(g.sp.map(s=>s.san_pham)).size>3?' …':''),
         lp:lichPost.find(l=>ctkmCua(l).includes(g))};
-      const han=addDays(x.ngay_ket_thuc,10), {hd,b}=buocBaoCao(x); const xong=b&&b.trangThai==='xong'; return {x, han, hd, b, xong, dungHan: xong && b.ngayXong && b.ngayXong<=han}; })
+      const han=addDays(x.ngay_ket_thuc,10), {hd,b}=buocBaoCao(x);
+      const lps=lichPost.filter(l=>ctkmCua(l).includes(g)), ngayLp=lps.map(l=>{ const r=ttCua(l); if(!r) return ''; const h=(r.lich_su||[]).filter(z=>z.tt==='da_bao_cao').map(z=>String(z.luc||'').slice(0,10)).sort()[0]; return h || (r.trang_thai==='da_bao_cao'?String(r.luc||'').slice(0,10):''); }).filter(Boolean).sort()[0]||'';
+      const ngayXong=ngayLp || (b&&b.trangThai==='xong' ? (b.ngayXong||'') : ''), xong=!!ngayLp || !!(b&&b.trangThai==='xong');
+      return {x, han, hd, b, xong, ngayXong, quaLp:!!ngayLp, dungHan: xong && ngayXong && ngayXong<=han}; })
     .sort((a,b)=>(a.xong-b.xong) || a.han.localeCompare(b.han));
   const denHan=ds.filter(o=>o.han<t), dung=denHan.filter(o=>o.dungHan).length, chua=ds.filter(o=>!o.xong);
-  return `<section class="card"><div class="card-h"><div><h2>Báo cáo kết quả CTKM trong 10 ngày</h2><p>Tờ trình 01/TTr-TM: gửi Giám đốc kết quả (bán vào, bán ra, chi phí, lợi nhuận, hiệu quả) trong 10 ngày sau khi chương trình kết thúc. Danh sách chương trình lấy từ file CẬP NHẬT CTKM KÊNH MT; kết thúc = ngày cuối giảm giá NTD, trong 40 ngày qua. Chỉ tính chương trình kết thúc từ ${fd(MOC_BC10)} (ngày bắt đầu theo dõi trên app); chương trình kết thúc trước đó không tính. Tính là đã báo cáo khi hoạt động trong app gắn với chương trình có bước báo cáo / đánh giá / nghiệm thu đã xong.</p></div></div>
+  return `<section class="card"><div class="card-h"><div><h2>Báo cáo kết quả CTKM trong 10 ngày</h2><p>Tờ trình 01/TTr-TM: gửi Giám đốc kết quả (bán vào, bán ra, chi phí, lợi nhuận, hiệu quả) trong 10 ngày sau khi chương trình kết thúc. Danh sách chương trình lấy từ file CẬP NHẬT CTKM KÊNH MT; kết thúc = ngày cuối giảm giá NTD, trong 40 ngày qua. Chỉ tính chương trình kết thúc từ ${fd(MOC_BC10)} (ngày bắt đầu theo dõi trên app); chương trình kết thúc trước đó không tính. Tính là đã báo cáo khi chương trình trong Lịch post được chuyển sang “③ Đã báo cáo kết quả – Hoàn tất” (hoặc hoạt động trong app có bước báo cáo đã xong).</p></div></div>
     <div class="tiles"><div class="tile ${denHan.length&&dung<denHan.length?'bad':''}"><span>Báo cáo đúng hạn</span><b>${dung}/${denHan.length}</b><small>chương trình đã qua hạn 10 ngày</small></div>
     <div class="tile ${chua.length?'warn':''}"><span>Chưa báo cáo</span><b>${chua.length}</b><small>trên ${ds.length} chương trình đã kết thúc</small></div></div>
     ${ds.length?`<div class="scroll"><table><thead><tr><th>Chương trình</th><th>Chuỗi</th><th>Nhãn</th><th>Kết thúc</th><th>Hạn báo cáo</th><th>Tình trạng</th></tr></thead><tbody>${ds.map(o=>{
       const conLai=diff(t,o.han);
-      const tinh=o.xong?`<span class="ok-t">✓ Đã báo cáo${o.b.ngayXong?' '+fd(o.b.ngayXong):''}</span>${o.dungHan?'':'<div class="sub late">sau hạn</div>'}`
-        : !o.hd.length?`<span class="late">Chưa có hoạt động trong app</span>`
+      const tinh=o.xong?`<span class="ok-t">✓ Đã báo cáo${o.ngayXong?' '+fd(o.ngayXong):''}</span>${o.dungHan?'':'<div class="sub late">sau hạn</div>'}`
+        : !o.hd.length?(conLai>=0?`<span class="warn-t">Chưa báo cáo · còn ${conLai} ngày</span>`:`<span class="late">Chưa báo cáo · trễ ${-conLai} ngày</span>`)+`<div class="sub">Báo cáo xong: mở Lịch post, chọn “③ Đã báo cáo kết quả”</div>`
         : !o.b?`<span class="warn-t">Hoạt động chưa có bước báo cáo</span>`
         : conLai>=0?`<span class="warn-t">Chưa báo cáo · còn ${conLai} ngày</span>`:`<span class="late">Chưa báo cáo · trễ ${-conLai} ngày</span>`;
       return `<tr><td>${o.x.lp?`<button type="button" class="link" data-lp="${o.x.lp.id}">${esc(o.x.ten)}</button>`:esc(o.x.ten)}${o.hd.length?`<div class="sub">${o.hd.map(a=>`<button type="button" class="link" data-open="${esc(a.id)}">${esc(a.ten)}</button>`).join(', ')}</div>`:''}</td><td>${esc(o.x.chuoi)}</td><td>${brTag(o.x.nhan_hang)}</td><td class="num">${fd(o.x.ngay_ket_thuc)}</td><td class="num">${fd(o.han)}</td><td>${tinh}</td></tr>`; }).join('')}</tbody></table></div>`:`<div class="empty">Chưa có chương trình nào kết thúc từ ${fd(MOC_BC10)}.${sap.length?` Sắp kết thúc: ${sap.slice(0,4).map(g=>esc(g.ht+' '+g.ky+' '+g.brand)+' ('+fd(g.ntd_den)+')').join(', ')}${sap.length>4?' …':''}.`:''}</div>`}
