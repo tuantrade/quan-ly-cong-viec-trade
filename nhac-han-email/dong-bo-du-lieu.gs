@@ -82,6 +82,13 @@ function dongBoDuLieu() {
   } finally { khoa.releaseLock(); }
 }
 
+/** Đọc lại riêng file CẬP NHẬT CTKM KÊNH MT (VD sau khi đổi cách đọc), không đọc lại các file khác. */
+function napLaiCtkm() {
+  var p = PropertiesService.getScriptProperties(), daDoc = JSON.parse(p.getProperty('DA_DOC') || '{}'), id = thongSo_('CTKM_SHEET_ID');
+  Object.keys(daDoc).forEach(function (k) { if (id && k.indexOf(id + '@') === 0) delete daDoc[k]; });
+  p.setProperty('DA_DOC', JSON.stringify(daDoc)); dongBoDuLieu();
+}
+
 /** Đọc lại toàn bộ (khi cần nạp lại từ đầu): quên danh sách đã đọc rồi chạy. */
 function napLaiTatCa() { PropertiesService.getScriptProperties().deleteProperty('DA_DOC'); dongBoDuLieu(); }
 
