@@ -251,7 +251,7 @@ function docCtkm(tabs) {
   var ra = [], loi = [];
   var khoang = function (v) { var m = chu_(v).match(/(\d{1,2}\/\d{1,2}\/\d{4})\s*[-–]\s*(\d{1,2}\/\d{1,2}\/\d{4})/); return m ? [ngay_(m[1]), ngay_(m[2])] : ['', '']; };
   Object.keys(tabs).forEach(function (ten) {
-    if (!/^T\d{1,2}[.\/]\d{4}$/i.test(chu_(ten))) return;
+    if (!/^T\d{1,2}(-\d{1,2})?[.\/]\d{4}$/i.test(chu_(ten))) return;   // T11.2026, T1-2.2027 (tab gộp 2 tháng)
     var v = tabs[ten], h = -1;
     for (var i = 0; i < Math.min(8, v.length); i++) if (v[i].some(function (x) { return /KỲ POST/i.test(chu_(x)); })) { h = i; break; }
     if (h < 0) { loi.push(ten + ': không thấy dòng tiêu đề'); return; }
