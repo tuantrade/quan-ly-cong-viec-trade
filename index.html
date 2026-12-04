@@ -1596,32 +1596,42 @@ function renderLichPost(){
   const trongKhung=loc.filter(x=>x.ngay_bat_dau<=cuoi && x.ngay_ket_thuc>=dau);
   // nhóm theo chuỗi > (siêu thị) > nhãn; xếp các chương trình chồng ngày vào nhiều làn
   const nhom=new Map();
-  trongKhung.forEach(x=>{ const k=x.chuoi+'|'+x.sieu_thi+'|'+x.nhan_hang; (nhom.get(k)||nhom.set(k,[]).get(k)).push(x); });
+  // Mỗi dòng = chuỗi > (siêu thị) > nhãn có trong lịch (kể cả khi khung năm đang xem chưa có chương trình), để ô kỳ post lấp vào chỗ trống
+  loc.forEach(x=>{ const k=x.chuoi+'|'+x.sieu_thi+'|'+x.nhan_hang; (nhom.get(k)||nhom.set(k,[]).get(k)).push(x); });
   const thuTuChuoi=c=>dsChuoi.indexOf(c);
   const hang=[...nhom.entries()].sort((a,b)=>thuTuChuoi(a[1][0].chuoi)-thuTuChuoi(b[1][0].chuoi) || a[1][0].dong-b[1][0].dong);
   const thangs=K.thangs;
   const nenThang=thangs.map((m,i)=>i?`<div class="g-sep" style="left:${pct(m+'-01')}%"></div>`:'').join('');
   const homNay=(t>=dau&&t<=cuoi)?`<div class="g-today" style="left:${pct(t)}%" title="Hôm nay"></div>`:'';
   let chuoiTruoc='';
-  /* Dòng "Kỳ post" của mỗi hệ thống (tab LỊCH KỲ POST trong file kế hoạch): đặt trên các dòng nhãn của hệ thống đó; ô viền đứt = kỳ dự kiến */
-  const kyTheoHt=new Map(); ky27().filter(x=>((String(x.tab||'').match(/\d{4}/)||[x.bd.slice(0,4)])[0])<=L.nam).forEach(x=>{ const k=khoaHtCt(x.he_thong); (kyTheoHt.get(k)||kyTheoHt.set(k,[]).get(k)).push(x); });
-  const daVeKy=new Set();
-  const dongKy=(k, ten)=>{ if(daVeKy.has(k)) return ''; daVeKy.add(k);
-    const ds=(kyTheoHt.get(k)||[]).filter(x=>x.bd<=cuoi && x.kt>=dau).sort((a,b)=>a.bd.localeCompare(b.bd)); if(!ds.length) return '';
-    const lan=[]; const bars=ds.map(x=>{ let l=lan.findIndex(e=>e<x.bd); if(l<0){ l=lan.length; lan.push(''); } lan[l]=x.kt;
-      const bd=x.bd<dau?dau:x.bd, kt=x.kt>cuoi?cuoi:x.kt, nhan=/offpost/i.test(x.he_thong)?'Off ':/onpost/i.test(x.he_thong)?'On ':'';
-      return `<button type="button" class="g-bar ky-post ${x.nguon==='Dự kiến'?'du-kien':''}" data-lp27="${esc(x.ma_dong)}" data-nhan27="" style="left:${pct(bd)}%;width:calc(${(diff(bd,kt)+1)/tongNgay*100}% - 2px);top:${5+l*28}px" title="${esc(x.he_thong+' · kỳ '+(x.ma_ky||'—')+'\n'+fd(x.bd)+' – '+fd(x.kt)+(x.nguon?'\n'+x.nguon:''))}">${esc(nhan+(x.ma_ky||fd(x.bd).slice(0,5)))}</button>`; }).join('');
-    return `<div class="g-row ky-row"><div class="g-lab chuoi-dau"><b>${esc(ten)}</b> <span class="muted">· kỳ post</span></div><div class="g-track" style="height:${10+Math.max(1,lan.length)*28}px">${nenThang}${homNay}${bars}</div></div>`; };
-  const rows=hang.map(([k,ds])=>{
-    ds.sort((a,b)=>a.ngay_bat_dau.localeCompare(b.ngay_bat_dau)); const lan=[];
+  /* Kỳ post (tab LỊCH KỲ POST trong file kế hoạch) lấp vào chỗ trống của từng dòng chuỗi · nhãn: ngày nào dòng đó chưa có chương trình thì hiện ô kỳ
+     (viền đứt = kỳ dự kiến); bấm để xem PO và tạo hoạt động. Chỉ hiện từ năm của tab lịch kỳ; khi đang lọc trạng thái / đã chốt thì không hiện. */
+  const kyTheoHt=new Map(); (L.tt||L.chot?[]:ky27()).filter(x=>((String(x.tab||'').match(/\d{4}/)||[x.bd.slice(0,4)])[0])<=L.nam).forEach(x=>{ const k=khoaHtCt(x.he_thong); (kyTheoHt.get(k)||kyTheoHt.set(k,[]).get(k)).push(x); });
+  const kyCuaDong=(x0, dsAll)=>(kyTheoHt.get(khoaHtCt(x0.chuoi))||[]).filter(k=>{
+      if(/\((on|off)post\)/i.test(k.he_thong)){ const loaiKy=/offpost/i.test(k.he_thong)?'off':'on', loaiDong=/offpost/i.test(x0.sieu_thi+' '+x0.loai)?'off':'on'; if(loaiKy!==loaiDong) return false; }
+      return k.bd<=cuoi && k.kt>=dau && !dsAll.some(p=>p.ngay_bat_dau<=k.kt && p.ngay_ket_thuc>=k.bd); });
+  const daCoKy=new Set();
+  const rows=hang.map(([k,dsAll])=>{
+    const x0=dsAll[0], ds=dsAll.filter(x=>x.ngay_bat_dau<=cuoi && x.ngay_ket_thuc>=dau).sort((a,b)=>a.ngay_bat_dau.localeCompare(b.ngay_bat_dau)), kys=kyCuaDong(x0, dsAll);
+    if(kyTheoHt.has(khoaHtCt(x0.chuoi))) daCoKy.add(khoaHtCt(x0.chuoi));
+    if(!ds.length && !kys.length) return '';
+    const lan=[];
     const bars=ds.map(x=>{ let l=lan.findIndex(e=>e<x.ngay_bat_dau); if(l<0){ l=lan.length; lan.push(''); } lan[l]=x.ngay_ket_thuc;
       const bd=x.ngay_bat_dau<dau?dau:x.ngay_bat_dau, kt=x.ngay_ket_thuc>cuoi?cuoi:x.ngay_ket_thuc;
       const co=hdCuaLp(x).length>0;
       const tt=ttCua(x), chot=chotCua(x);
-      return `<button type="button" class="g-bar ${tt?'tt-'+TT_LP_CLS[tt.trang_thai]:(x.loai==='onpost'?'on':x.loai==='offpost'?'off':'')} ${co?'co':''} ${chot?'chot':''}" data-lp="${x.id}" style="left:${pct(bd)}%;width:calc(${(diff(bd,kt)+1)/tongNgay*100}% - 2px);top:${5+l*28}px" title="${esc(fd(x.ngay_bat_dau)+' – '+fd(x.ngay_ket_thuc)+'\n'+(tt?'Trạng thái: '+TT_LP_TEN[tt.trang_thai]+'\n':'Trạng thái: chưa cập nhật\n')+(chot?'◆ Đã chốt CTKM (file CẬP NHẬT CTKM)\n':'')+x.noi_dung)}">${chot?'◆ ':''}${tt&&tt.trang_thai==='st_duyet'?'✔ ':tt&&tt.trang_thai==='st_tu_choi'?'✕ ':co?'✓ ':''}${esc(dongDau(x.noi_dung))}</button>`; }).join('');
-    const x0=ds[0]; const dauChuoi=x0.chuoi!==chuoiTruoc; chuoiTruoc=x0.chuoi;
-    return `<div class="g-row"><div class="g-lab ${dauChuoi?'chuoi-dau':''}">${dauChuoi?`<b>${esc(x0.chuoi||'—')}</b>`:''}${x0.nhan_hang?brTag(x0.nhan_hang):''}${!/all\s*stores?/i.test(x0.sieu_thi)&&x0.sieu_thi?(x0.nhan_hang?' · ':'')+esc(x0.sieu_thi):(x0.nhan_hang?'':'—')}</div><div class="g-track" style="height:${10+lan.length*28}px">${nenThang}${homNay}${bars}</div></div>`; }).join('');
-  const rowsKy=[...kyTheoHt.keys()].filter(k=>!L.chuoi||k===khoaHtCt(L.chuoi)).map(k=>dongKy(k, (kyTheoHt.get(k)[0].he_thong||'').replace(/\s*\((on|off)post\)/i,''))).join('');
+      return `<button type="button" class="g-bar ${tt?'tt-'+TT_LP_CLS[tt.trang_thai]:(x.loai==='onpost'?'on':x.loai==='offpost'?'off':'')} ${co?'co':''} ${chot?'chot':''}" data-lp="${x.id}" style="left:${pct(bd)}%;width:calc(${(diff(bd,kt)+1)/tongNgay*100}% - 2px);top:${5+l*28}px" title="${esc(fd(x.ngay_bat_dau)+' – '+fd(x.ngay_ket_thuc)+'\n'+(tt?'Trạng thái: '+TT_LP_TEN[tt.trang_thai]+'\n':'Trạng thái: chưa cập nhật\n')+(chot?'◆ Đã chốt CTKM (file CẬP NHẬT CTKM)\n':'')+x.noi_dung)}">${chot?'◆ ':''}${tt&&tt.trang_thai==='st_duyet'?'✔ ':tt&&tt.trang_thai==='st_tu_choi'?'✕ ':co?'✓ ':''}${esc(dongDau(x.noi_dung))}</button>`; }).join('')
+      + kys.map(x=>{ let l=lan.findIndex(e=>e<x.bd); if(l<0){ l=lan.length; lan.push(''); } lan[l]=x.kt;
+      const bd=x.bd<dau?dau:x.bd, kt=x.kt>cuoi?cuoi:x.kt;
+      return `<button type="button" class="g-bar ky-post ${x.nguon==='Dự kiến'?'du-kien':''}" data-lp27="${esc(x.ma_dong)}" data-nhan27="${esc(x0.nhan_hang||'')}" style="left:${pct(bd)}%;width:calc(${(diff(bd,kt)+1)/tongNgay*100}% - 2px);top:${5+l*28}px" title="${esc(x.he_thong+' · kỳ '+(x.ma_ky||'—')+'\n'+fd(x.bd)+' – '+fd(x.kt)+'\n'+(x.nguon||'')+' · chưa có chương trình')}">${esc(x.ma_ky||fd(x.bd).slice(0,5))}</button>`; }).join('');
+    const dauChuoi=x0.chuoi!==chuoiTruoc; chuoiTruoc=x0.chuoi;
+    return `<div class="g-row"><div class="g-lab ${dauChuoi?'chuoi-dau':''}">${dauChuoi?`<b>${esc(x0.chuoi||'—')}</b>`:''}${x0.nhan_hang?brTag(x0.nhan_hang):''}${!/all\s*stores?/i.test(x0.sieu_thi)&&x0.sieu_thi?(x0.nhan_hang?' · ':'')+esc(x0.sieu_thi):(x0.nhan_hang?'':'—')}</div><div class="g-track" style="height:${10+Math.max(1,lan.length)*28}px">${nenThang}${homNay}${bars}</div></div>`; }).join('');
+  // Hệ thống có lịch kỳ nhưng chưa có dòng nào trong lịch chương trình: 1 dòng kỳ riêng
+  const rowsKy=[...kyTheoHt.keys()].filter(k=>!daCoKy.has(k) && (!L.chuoi||k===khoaHtCt(L.chuoi))).map(k=>{
+    const ds=kyTheoHt.get(k).filter(x=>x.bd<=cuoi && x.kt>=dau).sort((a,b)=>a.bd.localeCompare(b.bd)); if(!ds.length) return '';
+    const lan=[]; const bars=ds.map(x=>{ let l=lan.findIndex(e=>e<x.bd); if(l<0){ l=lan.length; lan.push(''); } lan[l]=x.kt; const bd=x.bd<dau?dau:x.bd, kt=x.kt>cuoi?cuoi:x.kt;
+      return `<button type="button" class="g-bar ky-post ${x.nguon==='Dự kiến'?'du-kien':''}" data-lp27="${esc(x.ma_dong)}" data-nhan27="" style="left:${pct(bd)}%;width:calc(${(diff(bd,kt)+1)/tongNgay*100}% - 2px);top:${5+l*28}px">${esc(x.ma_ky||fd(x.bd).slice(0,5))}</button>`; }).join('');
+    return `<div class="g-row"><div class="g-lab chuoi-dau"><b>${esc(kyTheoHt.get(k)[0].he_thong.replace(/\s*\((on|off)post\)/i,''))}</b></div><div class="g-track" style="height:${10+Math.max(1,lan.length)*28}px">${nenThang}${homNay}${bars}</div></div>`; }).join('');
   const sapToi=loc.filter(x=>x.ngay_bat_dau>=t && x.ngay_bat_dau<=addDays(t,45)).sort((a,b)=>a.ngay_bat_dau.localeCompare(b.ngay_bat_dau));
   const ganDay=loc.filter(x=>x.ngay_ket_thuc<t && x.ngay_ket_thuc>=addDays(t,-60)).sort((a,b)=>b.ngay_ket_thuc.localeCompare(a.ngay_ket_thuc));
   const opt=(arr,sel,blank)=>`<option value="">${blank}</option>`+arr.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
@@ -1638,7 +1648,7 @@ function renderLichPost(){
     <details class="g-chu"><summary>Chú thích màu</summary><div class="g-legend">${TT_LP.map(([k,t,c])=>`<span><i class="tt-${c}"></i>${t}</span>`).join('')}</div>
     <div class="g-legend"><span style="font-weight:600">Chưa cập nhật trạng thái:</span><span><i class="chot-mau"></i>◆ Đã chốt CTKM (có trong file CẬP NHẬT CTKM)</span><span><i style="background:var(--info-soft)"></i>Onpost</span><span><i style="background:var(--warn-soft)"></i>Offpost</span><span><i style="background:var(--soft);border:1px solid var(--line)"></i>Không ghi loại</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>✓ đã có hoạt động trong app</span><span><i style="background:var(--bad);opacity:.55;width:3px"></i>Hôm nay</span></div></details>
     <p class="hint g-goi">Bấm vào một thanh để xem chi tiết${laKhach()?'':' và tạo hoạt động CTKM'}.</p>
-    ${(rows+rowsKy)?`<div class="scroll lp-cuon" data-lp-k="lp"><div class="gantt nam" style="--so:${so}"><div class="g-row head"><div class="g-lab"><b>Chuỗi · nhãn</b></div><div class="g-track" style="min-height:30px">${thangs.map((m,i)=>`<div class="g-mon" style="left:${pct(m+'-01')}%;width:${(diff(m+'-01',addDays(themThang(m,1)+'-01',-1))+1)/tongNgay*100}%">${tenThang(m)}</div>`).join('')}${homNay}</div></div>${rowsKy}${rows}</div></div>`:'<div class="empty">Năm này chưa có chương trình nào.</div>'}
+    ${(rows+rowsKy)?`<div class="scroll lp-cuon" data-lp-k="lp"><div class="gantt nam" style="--so:${so}"><div class="g-row head"><div class="g-lab"><b>Chuỗi · nhãn</b></div><div class="g-track" style="min-height:30px">${thangs.map((m,i)=>`<div class="g-mon" style="left:${pct(m+'-01')}%;width:${(diff(m+'-01',addDays(themThang(m,1)+'-01',-1))+1)/tongNgay*100}%">${tenThang(m)}</div>`).join('')}${homNay}</div></div>${rows}${rowsKy}</div></div>`:'<div class="empty">Năm này chưa có chương trình nào.</div>'}
   </section>
   <section class="card"><div class="card-h"><h2>Sắp bắt đầu (45 ngày tới)</h2><p>${sapToi.length} chương trình · cột “Hoạt động” cho biết đã tạo CTKM trong app chưa</p></div>${sapToi.length?`<div class="scroll"><table><thead><tr><th>Bắt đầu</th><th>Chuỗi</th><th>Nhãn</th><th>Loại</th><th>Trạng thái</th><th>Nội dung</th><th>Hoạt động trong app</th></tr></thead><tbody>${
     sapToi.map(x=>{ const hd=hdCuaLp(x); return `<tr><td class="num">${fd(x.ngay_bat_dau)}<div class="sub">đến ${fd(x.ngay_ket_thuc)}</div></td><td>${esc(x.chuoi)}</td><td>${brTag(x.nhan_hang)}</td><td>${LOAI_LP[x.loai]}</td><td>${pillTtLp(x)}${chipChot(x)}</td><td><button type="button" class="link" data-lp="${x.id}">${esc(dongDau(x.noi_dung))}</button></td><td>${hd.length?hd.map(a=>`<button type="button" class="link" data-open="${esc(a.id)}">${esc(a.ten)}</button>`).join('<br>'):`<button class="btn sm" data-tao-lp="${x.id}" type="button">Tạo CTKM</button>`}</td></tr>`; }).join('')
