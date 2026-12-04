@@ -929,17 +929,21 @@ function buocBaoCao(x){   // bước "báo cáo / đánh giá / nghiệm thu" tr
   const bs=hd.flatMap(a=>(a.buoc||[]).filter(b=>/baocao|danhgia|nghiemthu|ketqua/.test(boDau(b.ten))));
   return {hd, b: bs.find(b=>b.trangThai==='xong') || bs[0] || null};
 }
+const MOC_BC10 = '2026-12-04';   // ngày bắt đầu theo dõi báo cáo 10 ngày trên app
 function renderBaoCao10(){
   const t=todayStr();
   // Danh sách chuẩn: file "CẬP NHẬT CTKM KÊNH MT" (mỗi hệ thống × kỳ × brand × ngày giảm giá NTD là 1 chương trình); ngày kết thúc = ngày cuối giảm giá NTD
-  const ds=ctkmNhom.filter(g=>g.ntd_den && g.ntd_den<t && g.ntd_den>=addDays(t,-40))
+  // Chỉ tính chương trình kết thúc từ ngày bắt đầu theo dõi trên app (MOC_BC10); chương trình kết thúc trước đó làm báo cáo ngoài app, không tính
+  const tu=addDays(t,-40)>MOC_BC10?addDays(t,-40):MOC_BC10;
+  const sap=ctkmNhom.filter(g=>g.ntd_den && g.ntd_den>=t && g.ntd_den>=MOC_BC10).sort((a,b)=>a.ntd_den.localeCompare(b.ntd_den));
+  const ds=ctkmNhom.filter(g=>g.ntd_den && g.ntd_den<t && g.ntd_den>=tu)
     .map(g=>{ const x={chuoi:g.ht, nhan_hang:g.brand, ngay_bat_dau:g.ntd_tu, ngay_ket_thuc:g.ntd_den,
         ten:(g.ky?'Kỳ '+g.ky+': ':'')+[...new Set(g.sp.map(s=>s.san_pham))].slice(0,3).join(', ')+(new Set(g.sp.map(s=>s.san_pham)).size>3?' …':''),
         lp:lichPost.find(l=>ctkmCua(l).includes(g))};
       const han=addDays(x.ngay_ket_thuc,10), {hd,b}=buocBaoCao(x); const xong=b&&b.trangThai==='xong'; return {x, han, hd, b, xong, dungHan: xong && b.ngayXong && b.ngayXong<=han}; })
     .sort((a,b)=>(a.xong-b.xong) || a.han.localeCompare(b.han));
   const denHan=ds.filter(o=>o.han<t), dung=denHan.filter(o=>o.dungHan).length, chua=ds.filter(o=>!o.xong);
-  return `<section class="card"><div class="card-h"><div><h2>Báo cáo kết quả CTKM trong 10 ngày</h2><p>Tờ trình 01/TTr-TM: gửi Giám đốc kết quả (bán vào, bán ra, chi phí, lợi nhuận, hiệu quả) trong 10 ngày sau khi chương trình kết thúc. Danh sách chương trình lấy từ file CẬP NHẬT CTKM KÊNH MT; kết thúc = ngày cuối giảm giá NTD, trong 40 ngày qua. Tính là đã báo cáo khi hoạt động trong app gắn với chương trình có bước báo cáo / đánh giá / nghiệm thu đã xong.</p></div></div>
+  return `<section class="card"><div class="card-h"><div><h2>Báo cáo kết quả CTKM trong 10 ngày</h2><p>Tờ trình 01/TTr-TM: gửi Giám đốc kết quả (bán vào, bán ra, chi phí, lợi nhuận, hiệu quả) trong 10 ngày sau khi chương trình kết thúc. Danh sách chương trình lấy từ file CẬP NHẬT CTKM KÊNH MT; kết thúc = ngày cuối giảm giá NTD, trong 40 ngày qua. Chỉ tính chương trình kết thúc từ ${fd(MOC_BC10)} (ngày bắt đầu theo dõi trên app); chương trình kết thúc trước đó không tính. Tính là đã báo cáo khi hoạt động trong app gắn với chương trình có bước báo cáo / đánh giá / nghiệm thu đã xong.</p></div></div>
     <div class="tiles"><div class="tile ${denHan.length&&dung<denHan.length?'bad':''}"><span>Báo cáo đúng hạn</span><b>${dung}/${denHan.length}</b><small>chương trình đã qua hạn 10 ngày</small></div>
     <div class="tile ${chua.length?'warn':''}"><span>Chưa báo cáo</span><b>${chua.length}</b><small>trên ${ds.length} chương trình đã kết thúc</small></div></div>
     ${ds.length?`<div class="scroll"><table><thead><tr><th>Chương trình</th><th>Chuỗi</th><th>Nhãn</th><th>Kết thúc</th><th>Hạn báo cáo</th><th>Tình trạng</th></tr></thead><tbody>${ds.map(o=>{
@@ -948,7 +952,7 @@ function renderBaoCao10(){
         : !o.hd.length?`<span class="late">Chưa có hoạt động trong app</span>`
         : !o.b?`<span class="warn-t">Hoạt động chưa có bước báo cáo</span>`
         : conLai>=0?`<span class="warn-t">Chưa báo cáo · còn ${conLai} ngày</span>`:`<span class="late">Chưa báo cáo · trễ ${-conLai} ngày</span>`;
-      return `<tr><td>${o.x.lp?`<button type="button" class="link" data-lp="${o.x.lp.id}">${esc(o.x.ten)}</button>`:esc(o.x.ten)}${o.hd.length?`<div class="sub">${o.hd.map(a=>`<button type="button" class="link" data-open="${esc(a.id)}">${esc(a.ten)}</button>`).join(', ')}</div>`:''}</td><td>${esc(o.x.chuoi)}</td><td>${brTag(o.x.nhan_hang)}</td><td class="num">${fd(o.x.ngay_ket_thuc)}</td><td class="num">${fd(o.han)}</td><td>${tinh}</td></tr>`; }).join('')}</tbody></table></div>`:'<div class="empty">Không có chương trình nào kết thúc trong 40 ngày qua.</div>'}
+      return `<tr><td>${o.x.lp?`<button type="button" class="link" data-lp="${o.x.lp.id}">${esc(o.x.ten)}</button>`:esc(o.x.ten)}${o.hd.length?`<div class="sub">${o.hd.map(a=>`<button type="button" class="link" data-open="${esc(a.id)}">${esc(a.ten)}</button>`).join(', ')}</div>`:''}</td><td>${esc(o.x.chuoi)}</td><td>${brTag(o.x.nhan_hang)}</td><td class="num">${fd(o.x.ngay_ket_thuc)}</td><td class="num">${fd(o.han)}</td><td>${tinh}</td></tr>`; }).join('')}</tbody></table></div>`:`<div class="empty">Chưa có chương trình nào kết thúc từ ${fd(MOC_BC10)}.${sap.length?` Sắp kết thúc: ${sap.slice(0,4).map(g=>esc(g.ht+' '+g.ky+' '+g.brand)+' ('+fd(g.ntd_den)+')').join(', ')}${sap.length>4?' …':''}.`:''}</div>`}
   </section>`;
 }
 /* ===== BÁO CÁO TUẦN: 1 trang tóm tắt tuần (thứ Hai – Chủ nhật), in / lưu PDF gửi BOD ===== */
