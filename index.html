@@ -504,7 +504,29 @@ const TT_LP = [['dang_soan','Đang soạn','neutral'],['cho_ceo','Chờ CEO/BOD 
   ['da_dang_ky','Đã đăng ký, chờ siêu thị duyệt','cho-st'],['st_duyet','② Siêu thị đã duyệt, đang chạy / theo dõi','ok'],['da_bao_cao','③ Đã báo cáo kết quả – Hoàn tất','xong'],['st_tu_choi','Siêu thị từ chối','bad']];
 const TT_LP_TEN = Object.fromEntries(TT_LP.map(([k,t])=>[k,t])), TT_LP_CLS = Object.fromEntries(TT_LP.map(([k,,c])=>[k,c]));
 const khoaLp = x => [x.chuoi, x.sieu_thi, x.nhan_hang, x.loai, x.ngay_bat_dau, x.ngay_ket_thuc].map(v=>String(v||'').trim()).join('|');
-const ttCua = x => ttLp.get(khoaLp(x)) || null;
+/* Trạng thái tự suy từ hoạt động trong app gắn với chương trình (cùng chuỗi, brand, trùng ngày): bước nào xong thì chương trình đạt mốc tương ứng.
+   Trạng thái chọn tay ở Lịch post vẫn giữ; lấy mốc cao hơn trong hai cách. "Siêu thị từ chối" chọn tay thì giữ nguyên. */
+const BUOC_TT = [   // [mốc, mẫu tên bước (bỏ dấu, chữ thường, khớp đầu tên)]
+  ['ceo_duyet', /^trinh (bod|de xuat bod|ceo)/],
+  ['da_dang_ky', /^(gui dang ky cho sieu thi|gui de nghi giam gia cho sieu thi|xin phep sieu thi)/],
+  ['st_duyet', /^(dang ky va xac nhan voi sieu thi|theo doi lay xac nhan|gui ctkm cho admin|mail cho ke toan|di kiem tra gia km|tam ung chi phi|theo doi trien khai|ky thoa thuan voi sieu thi)/],
+  ['da_bao_cao', /^(danh gia|tong ket|bao cao tat toan|bao cao ket qua)/]];
+const tenBuoc = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const hangTt = k => TT_LP.findIndex(z=>z[0]===k);
+function ttTuHoatDong(x){
+  let best=null;
+  for(const a of hdCuaLp(x)) for(const b of (a.buoc||[])){
+    if(b.trangThai!=='xong') continue; const ten=tenBuoc(b.ten);
+    for(const [tt,re] of BUOC_TT) if(re.test(ten) && (!best || hangTt(tt)>hangTt(best.tt) || (tt===best.tt && (b.ngayXong||'')<(best.ngay||'')))) best={tt, ngay:b.ngayXong||'', hd:a.ten};
+  }
+  return best;
+}
+const ttCua = x => {
+  const tay=ttLp.get(khoaLp(x)) || null; if(tay && tay.trang_thai==='st_tu_choi') return tay;
+  const tu=acts.length?ttTuHoatDong(x):null; if(!tu || (tay && hangTt(tay.trang_thai)>=hangTt(tu.tt))) return tay;
+  return { trang_thai:tu.tt, luc:tu.ngay, nguoi:'Tự động từ hoạt động', tu_dong:tu.hd,
+    lich_su:[...((tay&&tay.lich_su)||[]), {tt:tu.tt, nguoi:'Tự động: '+tu.hd, luc:tu.ngay}] };
+};
 /* CTKM đã chốt: file "CẬP NHẬT CTKM KÊNH MT" (bộ số ctkm_chot). Chương trình Lịch post khớp hệ thống + brand + ngày chạy NTD với file = "Đã chốt CTKM" */
 let ctkmChot = [], ctkmNhom = [];
 const khoaHtCt = s => { const c=boDau(s); if(c.includes('coop')) return 'coop'; if(c.includes('bigc')||/^go/.test(c)) return 'go'; if(c.includes('lotte')) return 'lotte';
@@ -928,7 +950,7 @@ function renderKiemSoatPo(){
 }
 function buocBaoCao(x){   // bước "báo cáo / đánh giá / nghiệm thu" trong hoạt động app gắn với chương trình
   const hd=hdCuaLp(x); if(!hd.length) return {hd:[], b:null};
-  const bs=hd.flatMap(a=>(a.buoc||[]).filter(b=>/baocao|danhgia|nghiemthu|ketqua/.test(boDau(b.ten))));
+  const bs=hd.flatMap(a=>(a.buoc||[]).filter(b=>BUOC_TT[3][1].test(tenBuoc(b.ten))));   // bước đánh giá / tổng kết / báo cáo kết quả (không tính "nhận báo cáo ngày từ PG")
   return {hd, b: bs.find(b=>b.trangThai==='xong') || bs[0] || null};
 }
 const MOC_BC10 = '2026-12-04';   // ngày bắt đầu theo dõi báo cáo 10 ngày trên app
@@ -1775,7 +1797,7 @@ function renderSoHdChinh(a){
 function renderTtLp(x){
   const r=ttCua(x), ls=(r&&Array.isArray(r.lich_su)?r.lich_su:[]).slice().reverse();
   const chon=laKhach()?`<div>${pillTtLp(x)}</div>`:`<select data-tt-lp="${esc(khoaLp(x))}" aria-label="Trạng thái chương trình"><option value="">Chưa cập nhật</option>${TT_LP.map(([k,t])=>`<option value="${k}" ${r&&r.trang_thai===k?'selected':''}>${t}</option>`).join('')}</select>`;
-  return `<div class="tt-lp"><div class="tt-lp-dau"><b>Trạng thái:</b> ${chon}</div>
+  return `<div class="tt-lp"><div class="tt-lp-dau"><b>Trạng thái:</b> ${chon}${r&&r.tu_dong?`<div class="sub">Tự cập nhật theo hoạt động “${esc(r.tu_dong)}”${r.luc?' · '+fd(String(r.luc).slice(0,10)):''}</div>`:''}</div>
     <ol class="tt-buoc">${TT_LP.filter(([k])=>k!=='st_tu_choi').map(([k,t],i)=>{ const idx=r?TT_LP.findIndex(z=>z[0]===r.trang_thai):-1, xong=r&&r.trang_thai!=='st_tu_choi'&&i<=idx; return `<li class="${xong?'xong':''} ${r&&r.trang_thai===k?'dang':''}">${t}</li>`; }).join('')}</ol>
     ${ls.length?`<details class="tt-ls"><summary>Lịch sử đổi trạng thái (${ls.length})</summary><ul>${ls.map(l=>`<li>${new Date(l.luc).toLocaleString('vi-VN')} · <b>${esc(l.nguoi||'')}</b> → ${esc(TT_LP_TEN[l.tt]||l.tt)}</li>`).join('')}</ul></details>`:''}</div>`;
 }
