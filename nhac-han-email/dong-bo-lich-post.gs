@@ -36,6 +36,28 @@ function dongBoLichPost() {
   });
   if (r.getResponseCode() !== 200) throw new Error('Supabase trả lỗi ' + r.getResponseCode() + ': ' + r.getContentText());
   console.log('Đã đồng bộ ' + ds.length + ' chương trình từ "' + sh.getName() + '".');
+  try { napLichKyPost_(g, ss); } catch (e) { console.log('Chưa nạp được lịch kỳ post: ' + e.message); }
+}
+
+/** Tab "LỊCH KỲ POST 2027" (tên có "KỲ POST" + năm): mỗi dòng 1 kỳ của 1 hệ thống -> bộ số "lich_ky_post" (app hiện ở trang Lịch post).
+ *  Cột: A hệ thống, B kỳ, C giảm giá NTD từ, E đến, H PO từ, I PO đến, J nguồn (Đã có / Dự kiến). */
+function napLichKyPost_(g, ss) {
+  var tabs = ss.getSheets().filter(function (s) { return /K[ỲY]\s*POST\s*\d{4}/i.test(s.getName()); });
+  if (!tabs.length) return;
+  var tz = Session.getScriptTimeZone(), ngay = function (v) { return v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : ''; };
+  var ds = [];
+  tabs.forEach(function (sh) {
+    var v = sh.getDataRange().getValues();
+    for (var i = 3; i < v.length; i++) {
+      var ht = String(v[i][0] || '').trim(), tu = ngay(v[i][2]), den = ngay(v[i][4]); if (!ht || !tu) continue;
+      var ky = String(v[i][1] == null ? '' : v[i][1]).trim();
+      ds.push({ ma_dong: ht + '|' + ky + '|' + tu, he_thong: ht, ma_ky: ky, chu_de: '', ntd_bat_dau: tu, ntd_ket_thuc: den || tu,
+        po_bat_dau: ngay(v[i][7]), po_ket_thuc: ngay(v[i][8]), nguon: String(v[i][9] || '').trim(), tab: sh.getName() });
+    }
+  });
+  goi_(g, 'bo_so', ds, { bo_so: 'lich_ky_post', ten: 'Lịch kỳ post', nguon_cap_nhat: new Date().toISOString(),
+    mo_ta: 'Tab ' + tabs.map(function (s) { return s.getName(); }).join(', ') + ' trong file kế hoạch: hệ thống, kỳ, ngày giảm giá NTD, PO, nguồn (Đã có / Dự kiến)' });
+  console.log('Đã nạp lịch kỳ post: ' + ds.length + ' kỳ');
 }
 
 /** Hẹn giờ gọi hàm này: chỉ đồng bộ khi sheet kế hoạch có sửa từ lần trước (đỡ thay lịch trong app mỗi giờ khi không có gì mới). */
