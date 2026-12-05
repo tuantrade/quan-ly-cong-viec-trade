@@ -444,13 +444,97 @@ body.mua-noel main, body.mua-noel #khungBc{position:relative;z-index:1}
 .toi-dem{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 16px 12px}
 .toi-dem .pill{font-size:13px;padding:4px 11px}
 .toi-dem .link{margin-left:auto;font-size:13px}
+
+/* ===== ĐIỆN THOẠI ===== */
+#nutThem{display:none}
+@media (max-width:899px){
+  /* chữ trong ô nhập >= 16px: iPhone không tự phóng to màn hình khi bấm vào ô */
+  input,select,textarea{font-size:16px!important}
+  /* nút đủ to để bấm bằng ngón tay */
+  .btn{min-height:40px}.btn.sm{min-height:36px;padding-left:12px;padding-right:12px}
+  .pa-tt{min-height:38px}
+  /* hộp thoại chiếm cả màn hình, tiêu đề dính trên, nút Lưu dính đáy: luôn thấy nút, không bị bàn phím / thanh menu che */
+  .backdrop{padding:0;align-items:stretch}
+  .dialog,.dialog.small,.dialog.pa{width:100%;max-width:none;min-height:100%;border-radius:0;border:0;display:flex;flex-direction:column}
+  .dialog header{position:sticky;top:0;z-index:2;background:var(--surface)}
+  .dialog .body{flex:1;padding:14px 14px 18px}
+  .dialog footer{position:sticky;bottom:0;z-index:2;background:var(--surface);padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 14px rgba(0,0,0,.08)}
+  .dialog footer .btn{flex:1 1 auto}
+  .dialog .form{grid-template-columns:1fr 1fr}
+  body:has(#modal .backdrop) #tbNut{display:none!important}   /* nút ☰ không đè lên tiêu đề hộp thoại */
+}
+@media (max-width:640px){
+  /* đầu trang 1 dòng: logo, tìm, tạo mới, ⋯ (các nút phụ mở khi bấm ⋯) */
+  .bar{flex-wrap:wrap;gap:6px 8px;padding:8px 12px}
+  .bar{flex-wrap:nowrap}.brand-wrap{flex:1 1 0;min-width:0}.brand{min-width:0}.brand h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand h1 .chu-dai{display:none}
+  header.mo-them .bar{flex-wrap:wrap}
+  body.co-thanh-ben #nav{display:none!important}   /* đã có menu ☰ bên trái */
+  #btnNew .chu-nut{display:none} #btnNew{min-width:40px;font-size:20px;line-height:1;padding:0 12px}
+  #btnTim{min-width:40px;padding:0 10px}
+  #nutThem{display:inline-flex;align-items:center;justify-content:center;min-width:40px;font-size:20px}
+  header:not(.mo-them) #nutMua, header:not(.mo-them) #nutMau, header:not(.mo-them) #who{display:none!important}
+  header.mo-them #who{flex-basis:100%;justify-content:flex-end}
+  /* danh sách hoạt động: mỗi hoạt động 1 thẻ */
+  table.bang-the{min-width:0!important;width:100%}
+  table.bang-the thead{display:none}
+  table.bang-the tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  table.bang-the td{border:0!important;padding:0!important;min-width:0!important}
+  table.bang-the td:nth-child(1){grid-column:1 / -1}
+  table.bang-the td:nth-child(2),table.bang-the td:nth-child(3){font-size:13px}
+  table.bang-the td:nth-child(4){grid-column:1 / -1;font-size:13px;color:var(--muted)}
+  table.bang-the td:nth-child(5){grid-column:1 / -1}
+  table.bang-the td:nth-child(6)::before{content:"Bước trễ: ";color:var(--muted);font-size:12px}
+  table.bang-the td:nth-child(6){text-align:left!important;font-size:13px}
+  .dialog .form{grid-template-columns:1fr}
+  .card-h{flex-wrap:wrap;gap:8px}
+  /* Lịch việc: mỗi việc 1 thẻ (tên việc, hạn, người làm, trạng thái, các nút) */
+  table.bang-viec{min-width:0!important;width:100%}
+  table.bang-viec tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:start}
+  table.bang-viec td{border:0!important;padding:0!important;width:auto!important;min-width:0!important}
+  table.bang-viec td:nth-child(2){grid-column:1 / -1;grid-row:1}
+  table.bang-viec td:nth-child(1){grid-row:2;font-size:13px}
+  table.bang-viec td:nth-child(3){grid-row:2;font-size:13px}
+  table.bang-viec td:nth-child(4){grid-row:2;font-size:13px;text-align:right}
+  table.bang-viec td:nth-child(5){grid-column:1 / -1;grid-row:3;text-align:left!important;white-space:normal!important;display:flex;flex-wrap:wrap;gap:6px}
+  /* Chi tiết hoạt động: mỗi bước 1 thẻ, ô nào cũng có nhãn */
+  table.steps{min-width:0!important;width:100%}
+  table.steps thead{display:none}
+  table.steps tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:14px;border-bottom:1px solid var(--line);position:relative}
+  table.steps td{border:0!important;padding:0!important;min-width:0!important;display:block}
+  table.steps td input,table.steps td select{width:100%;max-width:none}
+  table.steps td:nth-child(1){position:absolute;top:14px;left:14px;font-weight:700}
+  table.steps td:nth-child(2){grid-column:1 / -1;padding-left:26px!important;padding-right:44px!important}
+  table.steps td:nth-child(2) input.ten{font-weight:600}
+  table.steps td:nth-child(10){position:absolute;top:10px;right:10px}
+  table.steps td:nth-child(9){grid-column:1 / -1}
+  table.steps td:nth-child(n+3):nth-child(-n+9)::before{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+  table.steps td:nth-child(3)::before{content:'Người làm'} table.steps td:nth-child(4)::before{content:'Người duyệt'}
+  table.steps td:nth-child(5)::before{content:'Hạn'} table.steps td:nth-child(6)::before{content:'Trạng thái'}
+  table.steps td:nth-child(7)::before{content:'Ngày xong'} table.steps td:nth-child(8)::before{content:'Kết quả cần nộp'}
+  table.steps td:nth-child(9)::before{content:'Ghi chú / link bằng chứng'}
+  .detail-h .row{flex-wrap:wrap}
+}
+
+@media (max-width:640px){
+  /* bảng thường -> thẻ: ô đầu là tiêu đề thẻ, các ô sau "tên cột ........ giá trị" */
+  table.bang-tu{min-width:0!important;width:100%}
+  table.bang-tu thead{display:none}
+  table.bang-tu tr{display:block;padding:10px 14px;border-bottom:1px solid var(--line)}
+  table.bang-tu td{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:4px 8px;border:0!important;padding:3px 0!important;min-width:0!important;text-align:right!important;white-space:normal!important;width:auto!important}
+  table.bang-tu td::before{content:attr(data-n);color:var(--muted);font-size:12px;font-weight:500;text-align:left;flex:0 0 auto;max-width:48%;margin-right:auto}
+  table.bang-tu td:first-child{display:block;text-align:left!important;font-weight:600;padding-bottom:6px!important}
+  table.bang-tu td:first-child::before{content:none}
+  table.bang-tu td:not([data-n])::before,table.bang-tu td[data-n=""]::before{content:none}
+  table.bang-tu td:not([data-n]),table.bang-tu td[data-n=""]{justify-content:flex-end}
+  table.bang-tu tfoot tr{background:var(--soft)}
+}
 </style>
 </head>
 <body>
 <script src="thanh-ben.js"></script>
 <header>
   <div class="bar">
-    <a class="brand-wrap" href="#tong-quan" style="color:inherit;text-decoration:none"><img class="brand-logo" src="logo-tvp.png" alt="Logo Trí Việt Phát"><svg class="mu-noel" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 38 C14 14 34 2 52 10 C46 16 44 26 46 36 Z" fill="#d6312b"/><path d="M52 10 C58 14 60 22 58 30" stroke="#d6312b" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="58" cy="32" r="6" fill="#fff" stroke="#ddd"/><rect x="4" y="34" width="46" height="11" rx="5.5" fill="#fff" stroke="#ddd"/></svg><div class="brand"><h1>Quản lý công việc Trade MKT</h1><span>Trí Việt Phát · quy trình, giao việc, tiến độ</span></div></a>
+    <a class="brand-wrap" href="#tong-quan" style="color:inherit;text-decoration:none"><img class="brand-logo" src="logo-tvp.png" alt="Logo Trí Việt Phát"><svg class="mu-noel" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 38 C14 14 34 2 52 10 C46 16 44 26 46 36 Z" fill="#d6312b"/><path d="M52 10 C58 14 60 22 58 30" stroke="#d6312b" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="58" cy="32" r="6" fill="#fff" stroke="#ddd"/><rect x="4" y="34" width="46" height="11" rx="5.5" fill="#fff" stroke="#ddd"/></svg><div class="brand"><h1><span class="chu-dai">Quản lý công việc </span>Trade MKT</h1><span>Trí Việt Phát · quy trình, giao việc, tiến độ</span></div></a>
     <nav id="nav" hidden>
       <a href="#tong-quan" data-v="tong-quan">Tổng quan</a>
       <a href="#hoat-dong" data-v="hoat-dong">Hoạt động</a>
@@ -462,10 +546,11 @@ body.mua-noel main, body.mua-noel #khungBc{position:relative;z-index:1}
       <a href="#thanh-vien" data-v="thanh-vien">Thành viên</a>
     </nav>
     <button class="btn nut-tim" id="btnTim" type="button" hidden title="Tìm nhanh hoạt động, việc, chương trình, trang (Ctrl+K)" aria-label="Tìm nhanh">🔍 <span>Tìm nhanh</span> <kbd>Ctrl K</kbd></button>
-    <button class="btn pri" id="btnNew" type="button" hidden>+ Tạo hoạt động</button>
+    <button class="btn pri" id="btnNew" type="button" hidden aria-label="Tạo hoạt động">+<span class="chu-nut"> Tạo hoạt động</span></button>
     <button class="btn sm ghost" id="nutMua" type="button" hidden></button>
     <button class="btn sm ghost" id="nutMau" type="button" title="Đổi giao diện sáng / tối" aria-label="Đổi giao diện sáng / tối"></button>
     <div class="who" id="who" hidden></div>
+    <button class="btn ghost" id="nutThem" type="button" aria-label="Thêm tùy chọn" aria-expanded="false">⋯</button>
   </div>
 </header>
 <svg class="long-den trai" viewBox="0 0 40 96" aria-hidden="true"><line x1="20" y1="0" x2="20" y2="22" stroke="#b8860b" stroke-width="2"/><rect x="13" y="20" width="14" height="6" rx="2" fill="#f2b632"/><ellipse cx="20" cy="46" rx="17" ry="21" fill="#d8322b"/><path d="M20 25 V67 M10 30 Q4 46 10 62 M30 30 Q36 46 30 62" stroke="#a51f1a" stroke-width="1.5" fill="none"/><circle cx="20" cy="46" r="6" fill="none" stroke="#f8d36a" stroke-width="1.5"/><rect x="13" y="65" width="14" height="6" rx="2" fill="#f2b632"/><path d="M15 71 V92 M20 71 V94 M25 71 V92" stroke="#f2b632" stroke-width="2"/></svg>
@@ -499,7 +584,7 @@ let giaBan = [], giaLoc = {ht:'', nhan:''};
 let soNguon = [], soHd = {};
 let canhBao = [], canhBaoCt = [], canhBaoLuc = null, canhBaoKpi = [];   // cảnh báo sụt giảm sức nhập (sell-in) / sức bán (sell-out), từ view canh_bao_ban_nhap
 let lich27 = [];   // Lịch post 2027 (4 hệ thống MT), đọc từ bo_so_tinh_san
-let lichPost = [], dongBoLich = null, lichLoc = {chuoi:'', nhan:'', loai:'', tt:'', tu:'', soThang:'3', nam:''};
+let lichPost = [], dongBoLich = null, lichLoc = {chuoi:'', nhan:'', loai:'', tt:'', tu:'', soThang:(innerWidth<640?'1':'3'), nam:''};   // điện thoại: mặc định thấy 1 tháng cho chữ trong ô đủ rộng
 /* Trạng thái chương trình Lịch post (bảng trang_thai_lp): Trade lên CTKM -> trình ký -> CEO duyệt -> KAM đăng ký -> siêu thị duyệt */
 let ttLp = new Map();
 /* Một chương trình HOÀN TẤT khi qua đủ 3 mốc: (1) trình duyệt CTKM, BOD/CEO đã duyệt; (2) siêu thị đã duyệt; (3) đã theo dõi, báo cáo kết quả */
@@ -559,6 +644,15 @@ let filters = {q:'', nhan:'', kenh:'', tt:''}, calPerson = null,   // null = ch�
   calAudit = false;
 let modal = null, authMode = 'login', authMsg = {err:'', ok:''};
 const main = document.getElementById('main');
+/* Điện thoại: bảng nhiều cột -> mỗi dòng 1 thẻ, mỗi ô ghi kèm tên cột (lấy từ tiêu đề bảng) */
+function theHoaBang(goc){
+  goc.querySelectorAll('.scroll > table:not(.bang-the):not(.bang-viec):not(.steps):not(.bang-giu)').forEach(tb=>{
+    const ths=[...tb.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+    if(ths.length<3) return;
+    tb.classList.add('bang-tu');
+    tb.querySelectorAll('tbody tr').forEach(tr=>{ let i=0; [...tr.children].forEach(td=>{ const n=ths[i]||''; if(n && !td.hasAttribute('data-n')) td.setAttribute('data-n', n); i+=Number(td.colSpan)||1; }); });
+  });
+}
 
 /* ---------- tiện ích ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -825,6 +919,7 @@ function renderNow(){
   else if(view==='thanh-vien') html+=renderMembers();
   else html+=renderOverview();
   main.innerHTML=html;
+  theHoaBang(main);
   if(laKhach()) khoaChiXem(main);
   if(view!==viewTruoc){ viewTruoc=view; main.classList.remove('chuyen'); void main.offsetWidth; main.classList.add('chuyen'); clearTimeout(window.__chuyen); window.__chuyen=setTimeout(()=>main.classList.remove('chuyen'),700); }
   if(view==='tong-quan'){ demLen(); gonBang(); }
@@ -1257,7 +1352,7 @@ function taoTu27(ma){
 
 function actTable(list){
   if(!list.length) return `<div class="empty">Chưa có hoạt động nào. Bấm “+ Tạo hoạt động” để bắt đầu.</div>`;
-  return `<div class="scroll"><table><thead><tr><th>Hoạt động</th><th>Nhãn hàng</th><th>Kênh / hệ thống</th><th>Thời gian chạy</th><th>Tiến độ</th><th class="n">Bước trễ</th><th>Trạng thái</th></tr></thead><tbody>${
+  return `<div class="scroll"><table class="bang-the"><thead><tr><th>Hoạt động</th><th>Nhãn hàng</th><th>Kênh / hệ thống</th><th>Thời gian chạy</th><th>Tiến độ</th><th class="n">Bước trễ</th><th>Trạng thái</th></tr></thead><tbody>${
     list.map(a=>{ const s=stats(a); return `<tr class="click" data-open="${esc(a.id)}"><td><b>${esc(a.ten)}</b><div class="sub">${esc(a.quyTrinhTen||'')}</div></td><td>${brTag(a.nhan)}</td><td>${esc(a.kenh||'—')}</td><td class="num">${fd(a.bd)} – ${fd(a.kt)}</td><td>${prog(s.pct)}</td><td class="n ${s.tre?'late':''}">${s.tre}</td><td>${pill(s.tt)}</td></tr>`; }).join('')
   }</tbody></table></div>`;
 }
@@ -1441,7 +1536,7 @@ function renderCal(){
   let h=`<section class="card"><div class="card-h"><h2>${xemToi?'Lịch việc của tôi · '+esc(calPerson):calPerson&&calPerson!=='__none'?'Lịch việc · '+esc(calPerson):'Lịch việc'}</h2><p>${xemToi?'Các bước bạn phụ trách chưa xong, xếp theo hạn (bước chờ duyệt nằm ở người duyệt). Muốn xem người khác hoặc cả team, chọn ở ô bên dưới.':'Tất cả bước chưa xong, xếp theo hạn. Bước chờ duyệt nằm ở người duyệt.'}</p></div>
   ${calAudit?'<div class="loc-audit"><span class="pill info">📍 Đang xem riêng lịch audit</span><button type="button" class="link" data-bo-audit>Xem mọi việc</button></div>':''}<div class="filters"><select id="fnguoi" aria-label="Lọc theo người"><option value="">Tất cả mọi người</option>${ppl.map(p=>`<option value="${esc(p)}" ${calPerson===p?'selected':''}>${esc(p)}</option>`).join('')}<option value="__none" ${calPerson==='__none'?'selected':''}>Chưa giao người</option></select></div>`;
   groups.forEach(([ten,cls,fn])=>{ const rows=open.filter(fn);
-    h+=`<div class="group"><h3><span class="pill ${cls}">${rows.length}</span>${ten}</h3>${rows.length?`<div class="scroll"><table><tbody>${
+    h+=`<div class="group"><h3><span class="pill ${cls}">${rows.length}</span>${ten}</h3>${rows.length?`<div class="scroll"><table class="bang-viec"><tbody>${
       rows.map(x=>`<tr><td class="num" style="width:110px">${fd(x.s.han)}${x.s.han&&x.s.han<t?`<div class="sub late">Trễ ${diff(x.s.han,t)} ngày</div>`:''}</td><td><b>${esc(x.s.ten)}</b><div class="sub">${esc(x.a.ten)}</div></td><td>${esc(tenNguoi(phuTrach(x.s))||'Chưa giao')}${x.s.trangThai==='cho'?' <span class="sub">(duyệt)</span>':''}</td><td><span class="st-${x.s.trangThai}">${TT[x.s.trangThai]}</span></td><td style="text-align:right;white-space:nowrap">${nutPhieu(x.a,x.s)} <button class="btn sm" data-open="${esc(x.a.id)}" type="button">Xem</button> ${nutXuLy(x.a,x.i,x.s)}</td></tr>`).join('')
     }</tbody></table></div>`:'<div class="empty">Không có việc.</div>'}</div>`; });
   return h+'</section>';
@@ -1466,7 +1561,7 @@ function tenThang(ym){ const [y,m]=ym.split('-'); return 'T'+Number(m)+'/'+y; }
 const LOAI_LP = {onpost:'Onpost', offpost:'Offpost', '':'Không ghi'};
 /* ---------- Lịch post 2027: trình bày giống trang Lịch post (thanh thời gian theo hệ thống · brand).
    Lịch 2027 mới có các kỳ của từng hệ thống, chưa rõ chương trình của từng brand: mỗi ô ghi mã kỳ (VD C701, 2701). ---------- */
-let lichLoc27 = {chuoi:'', nhan:'', tu:'', soThang:'3', nam:''};
+let lichLoc27 = {chuoi:'', nhan:'', tu:'', soThang:(innerWidth<640?'1':'3'), nam:''};
 const ky27 = () => lich27.filter(x=>ngay10(x.ntd_bat_dau)).map(x=>({...x, bd:ngay10(x.ntd_bat_dau), kt:ngay10(x.ntd_ket_thuc)||ngay10(x.ntd_bat_dau)}));
 const nhan27 = () => NH.filter(n=>n.dang_dung!==false).map(n=>n.ten);
 function hdCua27Nhan(x, nhan){ const n=khopNhan(nhan); return hdCua27(x).filter(a=>!n || !a.nhanId || a.nhanId===n.id); }
@@ -1474,7 +1569,7 @@ function hdCua27Nhan(x, nhan){ const n=khopNhan(nhan); return hdCua27(x).filter(
 function khungNam(L, dsThang, t){
   const years=[...new Set(dsThang.map(m=>m.slice(0,4)))].sort(), y=t.slice(0,4);
   if(!L.nam || !years.includes(L.nam)) L.nam = years.includes(y) ? y : years[0];
-  const so=[3,6,12].includes(+L.soThang)? +L.soThang : 3; L.soThang=String(so); L._years=years;
+  const so=[1,3,6,12].includes(+L.soThang)? +L.soThang : 3; L.soThang=String(so); L._years=years;
   const dau=L.nam+'-01-01', cuoi=L.nam+'-12-31', thangs=[]; for(let m=L.nam+'-01',i=0;i<12;i++,m=themThang(m,1)) thangs.push(m);
   return {so, dau, cuoi, tongNgay:diff(dau,cuoi)+1, thangs};
 }
@@ -1512,7 +1607,7 @@ function apCuonLp(){
     const nhan=()=>el.querySelector('.g-lab')?.offsetWidth||210, mw=()=>Math.max(1,(el.scrollWidth-nhan())/12);
     const ghi=()=>{ if(Date.now()-lucDoiKho<600) return; const th=el.scrollLeft/mw(); L._thang=th; const a=Math.max(0,Math.min(11,Math.round(th))), b=Math.min(11,a+so-1), sp=document.querySelector(`[data-lp-khoang="${k}"]`);
       if(sp) sp.innerHTML=`Đang xem <b>T${a+1}</b> – <b>T${b+1}/${L.nam}</b>`; };
-    if(L._cuonNam!==L.nam){ L._cuonNam=L.nam; const t=todayStr(); L._thang = t.slice(0,4)===L.nam ? Math.max(0,Math.min(12-so,Number(t.slice(5,7))-2)) : 0; }
+    if(L._cuonNam!==L.nam){ L._cuonNam=L.nam; const t=todayStr(); L._thang = t.slice(0,4)===L.nam ? Math.max(0,Math.min(12-so,Number(t.slice(5,7))-(so===1?1:2))) : 0; }
     el.scrollLeft=(L._thang||0)*mw(); ghi();
     el.onscroll=ghi;
     el.onmousedown=e=>{ if(e.button!==0||e.target.closest('button,a,select,input')) return;   // kéo bằng chuột (điện thoại, bàn rê dùng vuốt sẵn có)
@@ -1554,7 +1649,7 @@ function renderLichPost27(){
     <div class="filters">
       <select id="lp27Chuoi" aria-label="Lọc hệ thống">${opt(dsChuoi,L.chuoi,'Tất cả hệ thống')}</select>
       <select id="lp27Nhan" aria-label="Lọc nhãn hàng">${opt(dsNhan,L.nhan,'Tất cả nhãn')}</select>
-      <select id="lp27So" aria-label="Số tháng hiển thị">${[3,6,12].map(n=>`<option value="${n}" ${String(n)===String(L.soThang)?'selected':''}>Thấy ${n} tháng</option>`).join('')}</select>
+      <select id="lp27So" aria-label="Số tháng hiển thị">${[1,3,6,12].map(n=>`<option value="${n}" ${String(n)===String(L.soThang)?'selected':''}>Thấy ${n} tháng</option>`).join('')}</select>
     </div>
     ${navNam(L,'27')}
     <div class="g-legend"><span><i style="background:var(--soft);border:1px solid var(--line)"></i>Kỳ đã có (ghi mã kỳ)</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>Kỳ dự kiến</span><span><i style="background:var(--ok-soft)"></i>✓ Đã tạo hoạt động</span><span><i style="background:var(--bad)"></i>Hôm nay</span></div>
@@ -1643,7 +1738,7 @@ function renderLichPost(){
       <select id="lpLoai" aria-label="Lọc loại"><option value="">Onpost và offpost</option><option value="onpost" ${L.loai==='onpost'?'selected':''}>Chỉ Onpost</option><option value="offpost" ${L.loai==='offpost'?'selected':''}>Chỉ Offpost</option><option value="khong" ${L.loai==='khong'?'selected':''}>Không ghi loại</option></select>
       <select id="lpChot" aria-label="Lọc CTKM đã chốt"><option value="">Chốt và chưa chốt</option><option value="chot" ${L.chot==='chot'?'selected':''}>◆ Đã chốt CTKM</option><option value="chua" ${L.chot==='chua'?'selected':''}>Chưa có trong file CTKM</option></select>
       <select id="lpTt" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>${TT_LP.map(([k,t])=>`<option value="${k}" ${L.tt===k?'selected':''}>${t}</option>`).join('')}<option value="chua" ${L.tt==='chua'?'selected':''}>Chưa cập nhật</option></select>
-      <select id="lpSo" aria-label="Số tháng hiển thị">${[3,6,12].map(n=>`<option value="${n}" ${String(n)===String(L.soThang)?'selected':''}>Thấy ${n} tháng</option>`).join('')}</select>
+      <select id="lpSo" aria-label="Số tháng hiển thị">${[1,3,6,12].map(n=>`<option value="${n}" ${String(n)===String(L.soThang)?'selected':''}>Thấy ${n} tháng</option>`).join('')}</select>
     </div>
     ${navNam(L,'lp')}
     <details class="g-chu"><summary>Chú thích màu</summary><div class="g-legend">${TT_LP.map(([k,t,c])=>`<span><i class="tt-${c}"></i>${t}</span>`).join('')}</div>
@@ -1981,6 +2076,7 @@ function renderModalNow(){
   if(modal.type==='audit') inner=renderModalAudit();
   if(modal.type==='tralai') inner=`<div class="dialog small" role="dialog" aria-modal="true" aria-labelledby="ttTr"><header><h2 id="ttTr">Trả lại bước</h2><button class="btn ghost" data-m="close" type="button" aria-label="Đóng">✕</button></header><div class="body"><p style="margin:0 0 8px">“${esc(modal.d.ten)}” sẽ quay về ${esc(modal.d.nguoi)} ở trạng thái Đang làm.</p><div class="field"><label for="trLyDo">Lý do / cần sửa gì</label><textarea id="trLyDo" data-t="lyDo" rows="3">${esc(modal.d.lyDo)}</textarea></div></div><footer><button class="btn" data-m="close" type="button">Hủy</button><button class="btn pri" data-m="tralai-ok" type="button">Trả lại</button></footer></div>`;
   modalEl.innerHTML=`<div class="backdrop" data-m="bg">${inner}</div>`;
+  theHoaBang(modalEl);
 }
 function askConfirm(title,msg,yes,fn){ modal={type:'confirm',title,msg,yes,fn}; renderModal(); }
 /* ===== Mẫu Audit: 1 lần tạo nhiều lịch audit (hệ thống, cửa hàng, ngày, giờ) ===== */
@@ -2264,6 +2360,7 @@ function traLai(){
 
 /* ---------- xử lý trên trang ---------- */
 document.getElementById('btnNew').addEventListener('click', ()=>{ if(!laKhach()) openNew(); });
+document.getElementById('nutThem').addEventListener('click', e=>{ const h=document.querySelector('header'), mo=!h.classList.contains('mo-them'); h.classList.toggle('mo-them', mo); e.currentTarget.setAttribute('aria-expanded', String(mo)); });
 /* Ô tìm nhanh: gõ để tìm hoạt động, việc, chương trình Lịch post, kỳ 2027 và các trang. Ctrl+K hoặc phím / để mở */
 const TRANG_TIM = [['Tổng quan','#tong-quan'],['Hoạt động','#hoat-dong'],['Lịch việc','#lich-viec'],['Lịch post','#lich-post'],['Hạn mức tự quyết','#han-muc'],
   ['Báo cáo Sell-in','#bc-sell-in'],['Báo cáo Sell-out','#bc-sell-out'],['Baseline bán trơn','#bc-baseline'],['Giá bán & TVP thu về','#bc-gia'],['Quy trình mẫu','#quy-trinh'],['Thành viên','#thanh-vien']];
