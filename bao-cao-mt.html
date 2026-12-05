@@ -83,6 +83,9 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
 #t-ss-sp tfoot td{font-weight:700;border-top:2px solid var(--color-border-line);position:sticky;bottom:0;background:var(--color-bg)}
 #t-ss-ch.ss-an-vao th:nth-child(2),#t-ss-ch.ss-an-vao td:nth-child(2){display:none}
 #t-ss-ch.ss-an-vao th:nth-child(4),#t-ss-ch.ss-an-vao td:nth-child(4){display:none}
+
+/* ===== ĐIỆN THOẠI: ô chọn/ô nhập >= 16px để iPhone không tự phóng to khi bấm; nút đủ to để bấm ===== */
+@media (max-width:899px){ input,select,textarea{font-size:16px!important} select,button{min-height:38px} }
 </style>
 </head>
 <body>
