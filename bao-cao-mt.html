@@ -706,7 +706,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
 
     <section class="sv-card" id="gv-ma-tran">
       <h2 class="sv-h">Baseline bán trơn gia vị (Gungon, Guyumi, Má Bảy): từng mã tại từng hệ thống</h2>
-      <p class="sv-note">Đơn vị: sản lượng/tháng khi bán giá thường (bản tính ngày 06/11/2026). Co.op, Emart: số bán ra tại quầy. Hệ thống không có file bán ra: số TVP giao vào (mốc nhập hàng, không phải sức bán). Chữ đậm = độ tin cậy Cao, chữ thường = Trung bình, chữ mờ nghiêng = Thấp. "–" = không có số. Xem T10 so với baseline ở bảng "Baseline các brand" cuối trang.</p>
+      <p class="sv-note">Đơn vị: sản lượng/tháng khi bán giá thường (bản tính ngày 06/11/2026). Co.op, Emart: số bán ra tại quầy. GO! / Big C, Lotte, King Food chưa có file bán ra gia vị: số TVP giao vào (mốc nhập hàng, không phải sức bán). Bách Hóa Xanh, WinMart chưa có baseline gia vị. Chữ đậm = độ tin cậy Cao, chữ thường = Trung bình, chữ mờ nghiêng = Thấp. "–" = không có số. Xem T10 so với baseline ở bảng "Baseline các brand" cuối trang.</p>
       <div class="sv-tablewrap">
         <table class="sv-table" id="t-gv-mt" data-source="bl_bang" data-row-key="san_pham">
           <thead><tr></tr></thead>
@@ -1920,16 +1920,11 @@ document.querySelectorAll('#t-bl th button').forEach((b) => b.addEventListener('
   const k = b.dataset.k; blSort = { k, dir: blSort.k === k ? -blSort.dir : (['he_thong', 'brand', 'san_pham', 'thang', 'danh_gia', 'do_tin_cay', 'ctkm_t10'].includes(k) ? 1 : -1) }; drawBaseline();
 }));
 // Bảng gia vị ở đầu trang: sản phẩm × hệ thống. Hệ thống có số bán ra thì lấy bán ra, không thì lấy giao vào.
-const GV_HT = [['Co.opMart + Co.op Xtra', 'Co.op'], ['Emart', 'Emart'], ['Bách Hóa Xanh', 'Bách Hóa Xanh'], ['GO! / Big C', 'GO! / Big C'], ['Lotte Mart', 'Lotte'], ['King Food Market', 'King Food'], ['WinMart / WinMart+', 'WinMart']];
+const GV_HT = [['Co.opMart + Co.op Xtra', 'Co.op', 'Bán ra'], ['Emart', 'Emart', 'Bán ra'], ['GO! / Big C', 'GO! / Big C', 'Giao vào'], ['Lotte Mart', 'Lotte', 'Giao vào'], ['King Food Market', 'King Food', 'Giao vào']];
 function drawGiaVi(all) {
   const gv = all.filter((r) => r.brand && r.brand !== 'Wil' && (r.loai === 'Bán ra' || r.loai === 'Giao vào'));
   const cot = [];
-  for (const [ht, nhan] of GV_HT) {
-    const co = (l) => gv.some((r) => r.he_thong === ht && r.loai === l && r.baseline != null);
-    const loai = co('Bán ra') ? 'Bán ra' : co('Giao vào') ? 'Giao vào' : null;
-    if (loai) cot.push({ ht, loai, nhan: nhan + (loai === 'Bán ra' ? ' (bán ra)' : ' (giao vào)') });
-  }
-  for (const ht of [...new Set(gv.map((r) => r.he_thong))]) if (!cot.some((c) => c.ht === ht) && !GV_HT.some(([h]) => h === ht) && gv.some((r) => r.he_thong === ht && r.loai === 'Giao vào' && r.baseline != null)) cot.push({ ht, loai: 'Giao vào', nhan: ht + ' (giao vào)' });
+  for (const [ht, nhan, loai] of GV_HT) if (gv.some((r) => r.he_thong === ht && r.loai === loai && r.baseline != null)) cot.push({ ht, loai, nhan: nhan + (loai === 'Bán ra' ? ' (bán ra)' : ' (giao vào)') });
   const sp = new Map();
   for (const r of gv) { if (!cot.some((c) => c.ht === r.he_thong && c.loai === r.loai)) continue; if (!sp.has(r.san_pham)) sp.set(r.san_pham, { brand: r.brand, v: {} }); sp.get(r.san_pham).v[r.he_thong] = r; }
   const thuTu = (b) => BRANDS.indexOf(b);
