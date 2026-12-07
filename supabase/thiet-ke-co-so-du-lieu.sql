@@ -1151,7 +1151,7 @@ begin
     execute format('grant select on public.%I to anon', bang);
   end loop;
   drop policy if exists "khach_an_danh_xem" on public.bo_so_tinh_san;
-  create policy "khach_an_danh_xem" on public.bo_so_tinh_san for select to anon using (bo_so in ('baseline', 'baseline_wil', 'kiem_ton_ctv'));
+  create policy "khach_an_danh_xem" on public.bo_so_tinh_san for select to anon using (bo_so in ('baseline', 'baseline_wil', 'kiem_ton_ctv', 'winmart_ban'));
   grant select on public.bo_so_tinh_san to anon;
 end $$;
 grant select on public.ds_coop_sku, public.ds_emart_tuan, public.dong_bo_so_ban to anon;
