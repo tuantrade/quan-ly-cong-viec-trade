@@ -683,7 +683,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
   <section class="sv-page" id="baseline" hidden>
     <header class="sv-head" id="wil-tong-quan">
       <div>
-        <h1 class="sv-title">Baseline bán trơn trà Wil</h1>
+        <h1 class="sv-title">Baseline bán trơn: trà Wil và gia vị</h1>
         <p class="sv-lede" id="wil-lede"><span class="dash-skeleton">—</span></p>
       </div>
     </header>
@@ -699,6 +699,17 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
             <th data-field="bhx">Bách Hóa Xanh (bán ra)</th><th data-field="go">GO! / Big C (giao vào)</th>
             <th data-field="lotte">Lotte (giao vào)</th><th data-field="winmart">WinMart (giao vào)</th>
           </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sv-card" id="gv-ma-tran">
+      <h2 class="sv-h">Baseline bán trơn gia vị (Gungon, Guyumi, Má Bảy): từng mã tại từng hệ thống</h2>
+      <p class="sv-note">Đơn vị: sản lượng/tháng khi bán giá thường (bản tính ngày 06/11/2026). Co.op, Emart: số bán ra tại quầy. Hệ thống không có file bán ra: số TVP giao vào (mốc nhập hàng, không phải sức bán). Chữ đậm = độ tin cậy Cao, chữ thường = Trung bình, chữ mờ nghiêng = Thấp. "–" = không có số. Xem T10 so với baseline ở bảng "Baseline các brand" cuối trang.</p>
+      <div class="sv-tablewrap">
+        <table class="sv-table" id="t-gv-mt" data-source="bl_bang" data-row-key="san_pham">
+          <thead><tr></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -758,8 +769,8 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
 
     <header class="sv-head" id="bl-tong-quan">
       <div>
-        <h1 class="sv-title">Baseline các brand (bản tính ngày 06/11)</h1>
-        <p class="sv-note">Dùng cho Gungon, Guyumi, Má Bảy. Với trà Wil, dùng bảng "Baseline bán trơn trà Wil" ở đầu trang: bản mới đã loại thêm ngày CTKM theo Trade Master Plan và có số đến 15/11.</p>
+        <h1 class="sv-title">Baseline các brand: chi tiết và so với T10 (bản tính ngày 06/11)</h1>
+        <p class="sv-note">Chi tiết của bảng gia vị ở đầu trang (Gungon, Guyumi, Má Bảy). Với trà Wil, dùng bảng trà Wil ở đầu trang: bản mới đã loại thêm ngày CTKM theo Trade Master Plan và có số đến 15/11.</p>
         <p class="sv-lede" id="bl-lede"><span class="dash-skeleton">—</span></p>
       </div>
       <div class="sv-filters">
@@ -1908,9 +1919,41 @@ let blSort = { k: 'so_voi', dir: 1 };
 document.querySelectorAll('#t-bl th button').forEach((b) => b.addEventListener('click', () => {
   const k = b.dataset.k; blSort = { k, dir: blSort.k === k ? -blSort.dir : (['he_thong', 'brand', 'san_pham', 'thang', 'danh_gia', 'do_tin_cay', 'ctkm_t10'].includes(k) ? 1 : -1) }; drawBaseline();
 }));
+// Bảng gia vị ở đầu trang: sản phẩm × hệ thống. Hệ thống có số bán ra thì lấy bán ra, không thì lấy giao vào.
+const GV_HT = [['Co.opMart + Co.op Xtra', 'Co.op'], ['Emart', 'Emart'], ['Bách Hóa Xanh', 'Bách Hóa Xanh'], ['GO! / Big C', 'GO! / Big C'], ['Lotte Mart', 'Lotte'], ['King Food Market', 'King Food'], ['WinMart / WinMart+', 'WinMart']];
+function drawGiaVi(all) {
+  const gv = all.filter((r) => r.brand && r.brand !== 'Wil' && (r.loai === 'Bán ra' || r.loai === 'Giao vào'));
+  const cot = [];
+  for (const [ht, nhan] of GV_HT) {
+    const co = (l) => gv.some((r) => r.he_thong === ht && r.loai === l && r.baseline != null);
+    const loai = co('Bán ra') ? 'Bán ra' : co('Giao vào') ? 'Giao vào' : null;
+    if (loai) cot.push({ ht, loai, nhan: nhan + (loai === 'Bán ra' ? ' (bán ra)' : ' (giao vào)') });
+  }
+  for (const ht of [...new Set(gv.map((r) => r.he_thong))]) if (!cot.some((c) => c.ht === ht) && !GV_HT.some(([h]) => h === ht) && gv.some((r) => r.he_thong === ht && r.loai === 'Giao vào' && r.baseline != null)) cot.push({ ht, loai: 'Giao vào', nhan: ht + ' (giao vào)' });
+  const sp = new Map();
+  for (const r of gv) { if (!cot.some((c) => c.ht === r.he_thong && c.loai === r.loai)) continue; if (!sp.has(r.san_pham)) sp.set(r.san_pham, { brand: r.brand, v: {} }); sp.get(r.san_pham).v[r.he_thong] = r; }
+  const thuTu = (b) => BRANDS.indexOf(b);
+  const rows = [...sp.entries()].sort((a, b) => thuTu(a[1].brand) - thuTu(b[1].brand) || a[0].localeCompare(b[0], 'vi'));
+  const th = (t, l) => { const e = document.createElement('th'); e.textContent = t; if (l) e.className = 'l'; return e; };
+  document.querySelector('#t-gv-mt thead tr').replaceChildren(th('Brand', 1), th('Sản phẩm', 1), ...cot.map((c) => th(c.nhan)));
+  const tong = {};
+  const tr = rows.map(([ten, x]) => {
+    const t = document.createElement('tr'); t.dataset.key = enc(ten);
+    const a = document.createElement('td'); a.className = 'l'; a.textContent = x.brand; const b = document.createElement('td'); b.className = 'l'; b.textContent = ten; t.append(a, b);
+    for (const c of cot) { const r = x.v[c.ht], td = document.createElement('td');
+      td.textContent = r && r.baseline != null ? vi(r.baseline) : '–';
+      if (r && r.baseline != null) { tong[c.ht] = (tong[c.ht] || 0) + r.baseline; if (r.do_tin_cay === 'Cao') td.style.fontWeight = '600'; if (r.do_tin_cay === 'Thấp') { td.style.fontStyle = 'italic'; td.style.color = 'var(--color-fg-muted)'; } }
+      t.append(td); }
+    return t; });
+  const t = document.createElement('tr'); const a = document.createElement('td'); a.className = 'l'; a.colSpan = 2; a.textContent = 'Tổng các mã tính được'; t.append(a);
+  for (const c of cot) { const td = document.createElement('td'); td.textContent = tong[c.ht] != null ? vi(tong[c.ht]) : '–'; t.append(td); }
+  [...t.cells].forEach((td) => { td.style.fontWeight = '600'; td.style.borderTop = '2px solid var(--color-border-line)'; });
+  document.querySelector('#t-gv-mt tbody').replaceChildren(...tr, t);
+}
 function drawBaseline() {
   if (document.getElementById('baseline').hidden) return;
   const d = dash.data('bl_bang');
+  if (d.status === 'ok') drawGiaVi(d.data);
   if (d.status !== 'ok') { if (d.status === 'error' || d.status === 'missing') { ['bl-n', 'bl-giam', 'bl-ngang', 'bl-tang'].forEach((id) => setText(id, '—')); document.getElementById('bl-lede').textContent = 'Chưa tải được dữ liệu baseline.'; } return; }
   const [eLoai, eHt, eBr, eTin] = blEls, loai = eLoai.value;
   const base = d.data.filter((r) => r.loai === loai);
