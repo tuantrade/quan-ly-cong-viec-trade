@@ -528,6 +528,15 @@ body.mua-noel main, body.mua-noel #khungBc{position:relative;z-index:1}
   table.bang-tu td:not([data-n]),table.bang-tu td[data-n=""]{justify-content:flex-end}
   table.bang-tu tfoot tr{background:var(--soft)}
 }
+.chon-nhieu{position:relative;min-width:120px}
+.chon-nhieu>summary{cursor:pointer;list-style:none;border:1px solid var(--line,#ccd);border-radius:8px;padding:5px 26px 5px 8px;background:var(--surface,#fff);position:relative;white-space:normal}
+.chon-nhieu>summary::-webkit-details-marker{display:none}
+.chon-nhieu>summary::after{content:'▾';position:absolute;right:8px;top:50%;transform:translateY(-50%);opacity:.6}
+.chon-nhieu-ds{position:fixed;z-index:60;min-width:220px;max-height:280px;overflow:auto;background:var(--surface,#fff);border:1px solid var(--line,#ccd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px}
+.chon-nhieu-ds label{display:flex;gap:8px;align-items:center;padding:5px 4px;cursor:pointer;border-radius:6px}
+.chon-nhieu-ds label:hover{background:var(--soft)}
+.chon-nhieu-ds .sub{margin:6px 4px 0}
+.chon-nhieu-ds input{width:auto!important;min-height:0;flex:none;margin:0}
 </style>
 </head>
 <body>
@@ -692,15 +701,19 @@ function khoaChiXem(goc){
 }
 /* Người làm: so tên không phân biệt hoa/thường và khoảng trắng thừa, ưu tiên cách viết trong danh sách thành viên */
 const khoaTen = n => String(n||'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+/* Một bước có thể giao cho nhiều người: lưu tên cách nhau bằng dấu phẩy, ví dụ "Tuấn, Lan" */
+const dsTen = n => String(n||'').split(/\s*[,;]\s*/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean);
+const coTen = (n,k) => dsTen(n).some(x=>khoaTen(x)===k);
 let _bangTen = null;
 function bangTen(){
   if(_bangTen) return _bangTen;
   const m=new Map();
   nguoiLamDuoc().forEach(x=>{ const k=khoaTen(x.ho_ten); if(k && !m.has(k)) m.set(k, String(x.ho_ten).trim().replace(/\s+/g,' ')); });
-  acts.forEach(a=>(a.buoc||[]).forEach(b=>{ const k=khoaTen(b.nguoi); if(k && !m.has(k)) m.set(k, String(b.nguoi).trim().replace(/\s+/g,' ')); }));
+  acts.forEach(a=>(a.buoc||[]).forEach(b=>dsTen(b.nguoi).forEach(x=>{ const k=khoaTen(x); if(k && !m.has(k)) m.set(k, x); })));
   return (_bangTen=m);
 }
-const tenNguoi = n => { const k=khoaTen(n); return k ? (bangTen().get(k)||String(n).trim()) : ''; };
+const tenMot = n => { const k=khoaTen(n); return k ? (bangTen().get(k)||String(n).trim()) : ''; };
+const tenNguoi = n => dsTen(n).map(tenMot).join(', ');
 const nguoiLamDuoc = () => members.filter(m=>m.vai_tro!=='khach');
 const laThanhVien = n => { const k=khoaTen(n); return !!k && nguoiLamDuoc().some(m=>khoaTen(m.ho_ten)===k); };
 const tenThanhVien = () => [...new Set(nguoiLamDuoc().map(m=>String(m.ho_ten||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
@@ -719,6 +732,13 @@ function chonNguoi(cur, attrs, trong='Chưa giao'){
   let o=`<option value="" ${!k?'selected':''}>${esc(trong)}</option>`+ds.map(x=>`<option value="${esc(x)}" ${khoaTen(x)===k?'selected':''}>${esc(x)}</option>`).join('');
   if(k && !ds.some(x=>khoaTen(x)===k)) o+=`<option value="${esc(cur)}" selected>${esc(tenNguoi(cur))} (ngoài danh sách thành viên)</option>`;
   return `<select ${attrs}>${o}</select>`;
+}
+let nhieuMo = null;   // ô chọn nhiều người đang mở (giữ mở khi tick nhiều người liền)
+function chonNhieuNguoi(cur, i){
+  const chon=dsTen(cur), ks=new Set(chon.map(khoaTen)), ds=tenThanhVien();
+  const ngoai=chon.filter(x=>!ds.some(y=>khoaTen(y)===khoaTen(x)));
+  const hop=(ten,ngoaiDs)=>`<label><input type="checkbox" data-nhieu-i="${i}" value="${esc(ten)}" ${ks.has(khoaTen(ten))?'checked':''}> ${esc(tenMot(ten))}${ngoaiDs?' <span class="sub">(ngoài danh sách)</span>':''}</label>`;
+  return `<details class="chon-nhieu" data-nhieu="${i}" ${nhieuMo===i?'open':''}><summary aria-label="Người làm bước ${i+1}">${chon.length?esc(tenNguoi(cur)):'<span class="sub">Chưa giao</span>'}</summary><div class="chon-nhieu-ds">${ds.map(x=>hop(x,false)).join('')}${ngoai.map(x=>hop(x,true)).join('')}<p class="sub">Tick nhiều người nếu bước cần nhiều người cùng làm.</p></div></details>`;
 }
 const nameOf = (arr,id) => arr.find(x=>x.id===id)?.ten || '';
 function stats(a){
@@ -862,7 +882,7 @@ function moChao(){
     : thang>=5&&thang<=8 ? chon(['Hè rồi, nhớ uống đủ nước nhé ☀','Nắng hè rực rỡ, chúc một ngày tươi mát 🍃','Mùa hè, mùa trà Wil mát lạnh lên ngôi 🧊'])
     : thang>=9&&thang<=11 ? chon(['Thu sang rồi, trời dịu mát dễ chịu 🍂','Gió thu nhẹ nhàng, chúc bạn làm việc thật thong thả 🍁','Mùa thu, mùa của những kế hoạch cuối năm 🍂'])
     : '';
-  const steps=allSteps(), k=khoaTen(ten), cuaToi=ten?steps.filter(x=>isOpen(x.s)&&khoaTen(phuTrach(x.s))===k):[];
+  const steps=allSteps(), k=khoaTen(ten), cuaToi=ten?steps.filter(x=>isOpen(x.s)&&coTen(phuTrach(x.s),k)):[];
   const tre=cuaToi.filter(x=>x.s.han&&x.s.han<t).length, homNay=cuaToi.filter(x=>x.s.han===t).length, choDuyet=cuaToi.filter(x=>x.s.trangThai==='cho').length;
   const choSt=lichPost.filter(x=>ttCua(x)?.trang_thai==='da_dang_ky' && x.ngay_ket_thuc>=t).length;
   const chips=[tre?`<span class="do">${tre} việc trễ hạn</span>`:'', homNay?`<span class="cam">${homNay} việc hạn hôm nay</span>`:'', choDuyet?`<span class="cam">${choDuyet} việc chờ bạn duyệt</span>`:'', choSt?`<span>${choSt} chương trình chờ siêu thị duyệt</span>`:''].filter(Boolean);
@@ -961,10 +981,10 @@ function renderWeek(){
   const rows={};
   allSteps().forEach(({s})=>{
     if(s.trangThai==='bo'||!s.han||s.han<ws||s.han>we) return;
-    const k=tenNguoi(s.nguoi)||'Chưa giao'; const o=rows[k]||(rows[k]={tong:0,xong:0,dungHan:0,mo:0,tre:0});
+    (dsTen(s.nguoi).length?dsTen(s.nguoi).map(tenMot):['Chưa giao']).forEach(k=>{ const o=rows[k]||(rows[k]={tong:0,xong:0,dungHan:0,mo:0,tre:0});
     o.tong++;
     if(s.trangThai==='xong'){ o.xong++; if(s.ngayXong && s.ngayXong<=s.han) o.dungHan++; }
-    else { o.mo++; if(s.han<t) o.tre++; }
+    else { o.mo++; if(s.han<t) o.tre++; } });
   });
   const list=Object.entries(rows).sort((a,b)=>a[0]==='Chưa giao'?1:b[0]==='Chưa giao'?-1:a[0].localeCompare(b[0],'vi'));
   const tong=list.reduce((m,[,o])=>{ for(const k in o) m[k]=(m[k]||0)+o[k]; return m; },{tong:0,xong:0,dungHan:0,mo:0,tre:0});
@@ -1219,8 +1239,8 @@ function renderOverview(){
   h+=`</section>`;
   h+=`<section class="card"><div class="card-h"><h2>Tiến độ từng hoạt động</h2><p>Bấm vào một dòng để xem chi tiết</p></div>${actTable(acts.slice().sort((a,b)=>(a.bd||'').localeCompare(b.bd||'')))}</section>`;
   const byP={};
-  steps.forEach(({s})=>{ if(s.trangThai==='bo') return; const k=tenNguoi(s.nguoi)||'Chưa giao'; const o=byP[k]||(byP[k]={mo:0,tre:0,dung:0,muon:0});
-    if(isOpen(s)){ o.mo++; if(isLate(s)) o.tre++; } else if(s.trangThai==='xong' && s.han && s.ngayXong){ if(s.ngayXong<=s.han) o.dung++; else o.muon++; } });
+  steps.forEach(({s})=>{ if(s.trangThai==='bo') return; (dsTen(s.nguoi).length?dsTen(s.nguoi).map(tenMot):['Chưa giao']).forEach(k=>{ const o=byP[k]||(byP[k]={mo:0,tre:0,dung:0,muon:0});
+    if(isOpen(s)){ o.mo++; if(isLate(s)) o.tre++; } else if(s.trangThai==='xong' && s.han && s.ngayXong){ if(s.ngayXong<=s.han) o.dung++; else o.muon++; } }); });
   const pRows=Object.entries(byP).sort((a,b)=>b[1].tre-a[1].tre||b[1].mo-a[1].mo);
   const byS={};
   steps.forEach(({s})=>{ if(s.trangThai==='bo') return; const k=s.ten; const o=byS[k]||(byS[k]={xong:0,muon:0,ngayMuon:0,dangTre:0});
@@ -1308,7 +1328,7 @@ function renderToi(){
   let h=`<section class="card toi"><div class="card-h"><div><h2>${ten?'Việc của tôi · '+esc(ten):'Hôm nay'}</h2><p>${THU[new Date().getDay()]}, ${fd(t)}${chao}${conTet>0?` · ${MUA==='tet'?'🌼 ':''}còn <b>${conTet}</b> ngày đến Mùng 1 Tết Đinh Mùi (${fd(TET_2027)})`:''}</p></div></div>`;
   if(ten){
     const k=khoaTen(ten);
-    const cua=allSteps().filter(x=>isOpen(x.s) && khoaTen(phuTrach(x.s))===k);
+    const cua=allSteps().filter(x=>isOpen(x.s) && coTen(phuTrach(x.s),k));
     const nhom=[['Trễ hạn','bad',x=>x.s.han&&x.s.han<t],['Hạn hôm nay','warn',x=>x.s.han===t],['7 ngày tới','info',x=>x.s.han>t&&x.s.han<=in7],['Chờ tôi duyệt','neutral',x=>x.s.trangThai==='cho']];
     const ds=cua.filter(x=>x.s.trangThai!=='cho' && x.s.han && x.s.han>t && x.s.han<=in7).sort((p,q)=>(p.s.han||'9').localeCompare(q.s.han||'9'));
     const tinhTrang=s=>s.trangThai==='cho'?'<span class="pill neutral">Chờ tôi duyệt</span>':!s.han?'':s.han<t?`<span class="pill bad">Trễ ${diff(s.han,t)} ngày</span>`:s.han===t?'<span class="pill warn">Hôm nay</span>':`<span class="pill info">Còn ${diff(t,s.han)} ngày</span>`;
@@ -1510,7 +1530,7 @@ function renderDetail(a){
         return `<tr class="${late?'is-late':''} ${b.trangThai==='xong'||b.trangThai==='bo'?'is-done':''}">
         <td class="num muted">${i+1}</td>
         <td><input class="ten" data-f="ten" data-i="${i}" value="${esc(b.ten)}" aria-label="Tên bước ${i+1}">${laBuocAuditCh(b)?`<div style="margin-top:4px">${nutPhieu(a,b)}</div>`:''}</td>
-        <td>${chonNguoi(b.nguoi, `data-f="nguoi" data-i="${i}" aria-label="Người làm bước ${i+1}"`)}</td>
+        <td>${chonNhieuNguoi(b.nguoi, i)}</td>
         <td>${chonNguoi(b.nguoiDuyet, `data-f="nguoiDuyet" data-i="${i}" aria-label="Người duyệt bước ${i+1}" ${b.nguoiDuyet&&!isManager()?'disabled title="Chỉ quản lý mới đổi người duyệt"':''}`, 'Không cần duyệt')}</td>
         <td><input type="date" data-f="han" data-i="${i}" value="${esc(b.han)}" aria-label="Hạn bước ${i+1}">${late?`<div class="sub late">Trễ ${diff(b.han,t)} ngày</div>`:''}</td>
         <td><select class="st-${b.trangThai}" data-f="trangThai" data-i="${i}" aria-label="Trạng thái bước ${i+1}">${Object.entries(TT).filter(([k])=>k!=='cho'||b.nguoiDuyet).map(([k,v])=>`<option value="${k}" ${b.trangThai===k?'selected':''}>${k==='xong'&&b.nguoiDuyet&&!coQuyenDuyet(b)&&b.trangThai!=='xong'?'Hoàn tất (gửi duyệt)':v}</option>`).join('')}</select>
@@ -1530,7 +1550,7 @@ function renderCal(){
   const t=todayStr(), in7=addDays(t,7); const ppl=people();
   if(calPerson===null && loaded && members.length){ const toi=tenNguoi(me()?.ho_ten||''); calPerson = toi && !laKhach() && ppl.includes(toi) ? toi : ''; }
   const toiTen=tenNguoi(me()?.ho_ten||''), xemToi=!!calPerson && calPerson===toiTen;
-  const open=allSteps().filter(x=>isOpen(x.s) && (!calAudit || laBuocAuditCh(x.s)) && (!calPerson || tenNguoi(phuTrach(x.s))===calPerson || (calPerson==='__none' && !tenNguoi(phuTrach(x.s)))))
+  const open=allSteps().filter(x=>isOpen(x.s) && (!calAudit || laBuocAuditCh(x.s)) && (!calPerson || dsTen(phuTrach(x.s)).some(n=>tenMot(n)===calPerson) || (calPerson==='__none' && !tenNguoi(phuTrach(x.s)))))
     .sort((p,q)=>(p.s.han||'9').localeCompare(q.s.han||'9'));
   const groups=[['Trễ hạn','bad',x=>x.s.han&&x.s.han<t],['Hôm nay','warn',x=>x.s.han===t],['7 ngày tới','info',x=>x.s.han>t&&x.s.han<=in7],['Sau 7 ngày','neutral',x=>!x.s.han||x.s.han>in7]];
   let h=`<section class="card"><div class="card-h"><h2>${xemToi?'Lịch việc của tôi · '+esc(calPerson):calPerson&&calPerson!=='__none'?'Lịch việc · '+esc(calPerson):'Lịch việc'}</h2><p>${xemToi?'Các bước bạn phụ trách chưa xong, xếp theo hạn (bước chờ duyệt nằm ở người duyệt). Muốn xem người khác hoặc cả team, chọn ở ô bên dưới.':'Tất cả bước chưa xong, xếp theo hạn. Bước chờ duyệt nằm ở người duyệt.'}</p></div>
@@ -1593,6 +1613,14 @@ function gonBang(){
 }
 document.getElementById('nutDay').addEventListener('click', e=>{ const a=e.target.closest('[data-nd]'); if(!a) return; calAudit = a.dataset.nd==='audit'; if(calAudit && view==='lich-viec'){ e.preventDefault(); render(); } });
 main.addEventListener('click', e=>{ if(e.target.closest('[data-bo-audit]')){ calAudit=false; render(); } });
+/* Danh sách tên nổi lên trên khung bảng (bảng có thanh cuộn sẽ che nếu để bên trong) */
+function datViTriNhieu(){ document.querySelectorAll('.chon-nhieu[open]').forEach(d=>{ const r=d.querySelector('summary').getBoundingClientRect(), ds=d.querySelector('.chon-nhieu-ds');
+  const h=Math.min(280, ds.scrollHeight), duoi=innerHeight-r.bottom>h+8 || r.top<h+8;
+  ds.style.left=Math.max(8, Math.min(r.left, innerWidth-ds.offsetWidth-8))+'px'; ds.style.top=(duoi ? r.bottom+4 : r.top-h-4)+'px'; }); }
+window.addEventListener('scroll', datViTriNhieu, true); window.addEventListener('resize', datViTriNhieu);
+document.addEventListener('toggle', e=>{ if(e.target.classList && e.target.classList.contains('chon-nhieu')) datViTriNhieu(); }, true);
+document.addEventListener('click', e=>{ if(!e.target.closest('.chon-nhieu')){ document.querySelectorAll('.chon-nhieu[open]').forEach(x=>x.open=false); nhieuMo=null; } });
+main.addEventListener('click', e=>{ const sm=e.target.closest('.chon-nhieu > summary'); if(sm){ const d=sm.parentElement, i=+d.dataset.nhieu; nhieuMo = d.open ? null : i; document.querySelectorAll('.chon-nhieu[open]').forEach(x=>{ if(x!==d) x.open=false; }); } });
 main.addEventListener('click', e=>{ const a=e.target.closest('[data-hm-ht],[data-hm-br],[data-hm-sp]'); if(!a||view!=='han-muc') return;
   if(a.dataset.hmHt) hmLoc.ht=a.dataset.hmHt; if(a.dataset.hmBr!=null) hmLoc.br=a.dataset.hmBr; if(a.dataset.hmSp){ hmLoc.sp=a.dataset.hmSp; window.scrollTo({top:0,behavior:'smooth'}); } render(); });
 main.addEventListener('change', e=>{ if(view!=='han-muc') return; const el=e.target; if(el.id==='hmHt'){ hmLoc.ht=el.value; render(); } if(el.id==='hmSp'){ hmLoc.sp=el.value; render(); } });
@@ -1981,8 +2009,8 @@ function renderMembers(){
 /* Tên người làm gõ tay từ trước, không khớp với thành viên nào: cho quản lý gộp về đúng thành viên */
 function tenNgoaiDanhSach(){
   const dem=new Map();
-  allSteps().forEach(({s})=>{ const k=khoaTen(s.nguoi); if(!k || laThanhVien(k)) return;
-    const o=dem.get(k)||{ten:tenNguoi(s.nguoi), so:0, cachViet:new Set()}; o.so++; o.cachViet.add(s.nguoi); dem.set(k,o); });
+  allSteps().forEach(({s})=>dsTen(s.nguoi).forEach(n=>{ const k=khoaTen(n); if(!k || laThanhVien(k)) return;
+    const o=dem.get(k)||{ten:tenMot(n), so:0, cachViet:new Set()}; o.so++; o.cachViet.add(n); dem.set(k,o); }));
   return [...dem.entries()].sort((a,b)=>a[1].ten.localeCompare(b[1].ten,'vi'));
 }
 function renderGopTen(){
@@ -2455,6 +2483,9 @@ main.addEventListener('change', e=>{
   if(!authed) return;
   const el=e.target;
   if(laKhach() && (el.dataset.f || el.dataset.roleEmail)) return render();
+  if(el.dataset.nhieuI!=null){ if(laKhach()) return render(); const i=+el.dataset.nhieuI, box=el.closest('details'); nhieuMo=i;
+    const v=[...box.querySelectorAll('input[data-nhieu-i]:checked')].map(x=>x.value).join(', ');
+    if(selectedId){ updateStep(selectedId,i,'nguoi',v); requestAnimationFrame(datViTriNhieu); } return; }
   if(el.dataset.f && el.dataset.i!=null && selectedId) return updateStep(selectedId,+el.dataset.i,el.dataset.f,el.value);
   if(el.dataset.tenEmail){ const em=el.dataset.tenEmail, v=el.value.trim().replace(/\s+/g,' '), cu=(members.find(m=>m.email===em)||{}).ho_ten;
     if(!v){ toast('Tên không được để trống'); return render(); }
