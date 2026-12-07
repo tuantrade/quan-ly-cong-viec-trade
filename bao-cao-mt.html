@@ -540,15 +540,14 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     <section class="sv-kpis" id="so-chi-so">
       <div class="sv-card"><span class="sv-kpi-label">Sản lượng bán ra</span><span class="sv-kpi-val dash-skeleton" id="so-sl" data-source="so_ky">—</span><span class="sv-kpi-sub" id="so-sl-sub">—</span></div>
       <div class="sv-card"><span class="sv-kpi-label">Bình quân 1 ngày</span><span class="sv-kpi-val dash-skeleton" id="so-ngay" data-source="so_ky">—</span><span class="sv-kpi-sub" id="so-ngay-sub">—</span></div>
-      <div class="sv-card"><span class="sv-kpi-label">Doanh số tại quầy (giá bán lẻ)</span><span class="sv-kpi-val dash-skeleton" id="so-ds" data-source="so_ky">—</span><span class="sv-kpi-sub" id="so-ds-sub">—</span></div>
-      <div class="sv-card"><span class="sv-kpi-label">Giá trị theo giá vốn siêu thị</span><span class="sv-kpi-val dash-skeleton" id="so-gv" data-source="so_ky">—</span><span class="sv-kpi-sub" id="so-gv-sub">—</span></div>
+      <div class="sv-card"><span class="sv-kpi-label">Doanh số bán ra</span><span class="sv-kpi-val dash-skeleton" id="so-ds" data-source="so_ky">—</span><span class="sv-kpi-sub" id="so-ds-sub">—</span></div>
       <div class="sv-card"><span class="sv-kpi-label">Hàng vào siêu thị cùng kỳ</span><span class="sv-kpi-val dash-skeleton" id="so-vao" data-source="so_ky">—</span><span class="sv-kpi-sub" id="so-vao-sub">—</span></div>
       <div class="sv-card"><span class="sv-kpi-label">Tồn cuối kỳ</span><span class="sv-kpi-val dash-skeleton" id="so-ton" data-source="so_ky">—</span><span class="sv-kpi-sub" id="so-ton-sub">—</span></div>
     </section>
 
     <section class="sv-card" id="so-theo-ky">
-      <h2 class="sv-h">Doanh số tại quầy bình quân 1 ngày theo kỳ, chia brand</h2>
-      <p class="sv-note">Doanh số tại quầy (theo giá bán lẻ) bình quân 1 ngày, để so được kỳ đủ tháng với kỳ chưa hết tháng. Dòng chưa có giá bán lẻ không tính vào. Bấm vào cột để xem kỳ đó. Cột đậm là kỳ đang xem.</p>
+      <h2 class="sv-h">Doanh số bán ra bình quân 1 ngày theo kỳ, chia brand</h2>
+      <p class="sv-note">Doanh số bán ra bình quân 1 ngày, để so được kỳ đủ tháng với kỳ chưa hết tháng (Co.op: giá trị trong file Co.op; Emart: cột doanh số; Lotte, GO! / Big C: sản lượng × giá bán lẻ, dòng chưa có giá không tính vào). Bấm vào cột để xem kỳ đó. Cột đậm là kỳ đang xem.</p>
       <div class="sv-legend" id="so-legend"></div>
       <div class="sv-chart dash-skeleton" id="c-so" data-source="so_ky"></div>
     </section>
@@ -567,8 +566,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
             <th data-field="ma_bay"><button type="button" data-k="ma_bay">Má Bảy</button></th>
             <th data-field="sl"><button type="button" data-k="sl">Tổng sản lượng</button></th>
             <th data-field="sl_ngay"><button type="button" data-k="sl_ngay">BQ 1 ngày</button></th>
-            <th data-field="ds"><button type="button" data-k="ds">Doanh số tại quầy (giá bán lẻ)</button></th>
-            <th data-field="gv"><button type="button" data-k="gv">Giá trị giá vốn</button></th>
+            <th data-field="ds"><button type="button" data-k="ds">Doanh số bán ra</button></th>
             <th data-field="ton"><button type="button" data-k="ton">Tồn cuối kỳ</button></th>
             <th data-field="tang"><button type="button" data-k="tang">Doanh số BQ 1 ngày so với kỳ trước</button></th>
           </tr></thead>
@@ -588,8 +586,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
             <th class="l" data-field="san_pham"><button type="button" data-k="san_pham">Sản phẩm</button></th>
             <th data-field="sl"><button type="button" data-k="sl">Sản lượng</button></th>
             <th data-field="sl_ngay"><button type="button" data-k="sl_ngay">BQ 1 ngày</button></th>
-            <th data-field="ds"><button type="button" data-k="ds">Doanh số tại quầy (giá bán lẻ)</button></th>
-            <th data-field="gv"><button type="button" data-k="gv">Giá trị giá vốn</button></th>
+            <th data-field="ds"><button type="button" data-k="ds">Doanh số bán ra</button></th>
             <th data-field="so_ch"><button type="button" data-k="so_ch">Số siêu thị có bán</button></th>
             <th data-field="ton"><button type="button" data-k="ton">Tồn cuối kỳ</button></th>
             <th data-field="ngay_ton"><button type="button" data-k="ngay_ton">Số ngày tồn kho</button></th>
@@ -604,8 +601,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     <ul class="sv-foot" id="so-cach-tinh">
       <li>Cùng một cách trình bày cho mọi hệ thống. Nguồn số bán ra: Co.op: file bán ra – tồn kho theo cửa hàng Co.op gửi, theo tháng (tháng đang chạy theo kỳ của file). Emart: Google Sheet "[EMART] SELL OUT THÁNG" (sheet SELL OUT, T10, T11), cộng các tuần thành tháng. Lotte và GO! / Big C: file cộng tác viên đếm tồn, bán ra = tồn đầu + hàng nhập − tồn cuối, mỗi siêu thị một kỳ đếm riêng.</li>
       <li>Bình quân 1 ngày = sản lượng ÷ số ngày của kỳ, tính cho từng siêu thị rồi cộng lại (các siêu thị kiểm tồn có số ngày đếm khác nhau). Biểu đồ theo kỳ tính bằng tiền theo cùng cách: doanh số tại quầy ÷ số ngày của kỳ. "So với kỳ trước" so bình quân 1 ngày với kỳ liền trước của cùng hệ thống; riêng bảng theo siêu thị so doanh số tại quầy bình quân 1 ngày.</li>
-      <li>Doanh số tại quầy: Emart lấy đúng cột Doanh số trong sheet (giá bán lẻ sau khuyến mãi). Co.op, Lotte, GO! / Big C = sản lượng × giá bán lẻ trong bảng giá siêu thị (tab 4), tức giá niêm yết: ngày siêu thị giảm giá thì doanh số thật thấp hơn. Mã chưa có giá dùng được thì chưa tính và có ghi số dòng thiếu.</li>
-      <li>Giá trị theo giá vốn siêu thị: Co.op lấy đúng cột TTVon-TH trong file Co.op gửi (giá Co.op nhập vào, chưa phải giá bán lẻ). Emart, Lotte, GO! / Big C không có số này trong file nên ghi "Chưa có dữ liệu".</li>
+      <li>Doanh số bán ra: Co.op lấy đúng giá trị trong file Co.op gửi (cột TTVon-TH), không nhân giá bán lẻ. Emart lấy đúng cột Doanh số trong sheet (giá bán lẻ sau khuyến mãi). Lotte, GO! / Big C = sản lượng × giá bán lẻ trong bảng giá siêu thị (tab 4), tức giá niêm yết: ngày siêu thị giảm giá thì doanh số thật thấp hơn. Mã chưa có giá dùng được thì chưa tính và có ghi số dòng thiếu.</li>
       <li>Hàng vào siêu thị cùng kỳ: Co.op và Emart = số TVP giao vào (sổ bán hàng, bán − trả lại, cùng ngày với kỳ; Co.op gồm Co.opMart, Co.op Food, Co.op Finelife). Lotte, GO! / Big C = hàng nhập trong file kiểm tồn của các siêu thị được đếm. Bán ra ÷ hàng vào dưới 1 nghĩa là hàng vào nhiều hơn hàng bán ra.</li>
       <li>Tồn cuối kỳ: Co.op theo file Co.op; Lotte, GO! / Big C theo số đếm cuối kỳ; Emart chưa có số tồn. Số ngày tồn kho = tồn cuối ÷ bình quân bán 1 ngày.</li>
       <li>Tên sản phẩm đã thống nhất theo tên ngắn cho mọi hệ thống. Co.op mã khuyến mãi "Trà sữa matcha 170g" quy về Trà sữa matcha.</li>
@@ -679,7 +675,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     <ul class="sv-foot">
       <li><b>Giao vào</b>: Co.op, Emart = số TVP giao (sổ bán hàng: bán − trả lại, không gồm hàng đổi 0đ) trong đúng các ngày của kỳ bán ra; Co.op gồm Co.opMart, Co.op Food, Co.op Finelife. Lotte, GO! / Big C = hàng nhập trong file kiểm tồn của các siêu thị có CTV đếm. Hàng giao cuối kỳ thường bán ở kỳ sau, nên tỷ lệ từng kỳ dao động; xem "Cả năm" để thấy xu hướng.</li>
       <li><b>Bán ra</b>: Co.op theo file bán ra – tồn kho của Co.op; Emart theo sheet SELL OUT cộng tuần thành tháng (Emart không có tồn); Lotte, GO! / Big C = tồn đầu + nhập − tồn cuối của file kiểm tồn. <b>Bán / ngày</b> tính cho từng siêu thị rồi cộng lại. <b>Đủ bán (ngày)</b> = tồn cuối ÷ bán / ngày.</li>
-      <li><b>Tiền</b>: giao vào theo giá TVP bán cho siêu thị (doanh thu thuần); doanh số tại quầy theo giá bán lẻ. Hai cột khác giá nên không so trực tiếp với nhau.</li>
+      <li><b>Tiền</b>: giao vào theo giá TVP bán cho siêu thị (doanh thu thuần); doanh số bán ra: Co.op theo giá trị trong file Co.op, nơi khác theo giá bán lẻ. Hai cột khác giá nên không so trực tiếp với nhau.</li>
       <li><b>Tín hiệu</b> (theo số đo, ngưỡng cố định): <b>Sắp hết</b> = tồn chỉ đủ bán dưới 14 ngày; <b>Dồn hàng</b> = bán ra dưới 70% giao vào và tồn đủ bán trên 60 ngày (Emart không có tồn: chỉ xét tỷ lệ); <b>Tồn nhiều</b> = tồn đủ bán trên 90 ngày; <b>Không bán</b> = có hàng / có giao mà bán ra bằng 0.</li>
     </ul>
   </section>
@@ -1636,9 +1632,9 @@ dash.calc('so_rows', {
     for (const r of coop_ban) { const [tu, den] = r.ky.split('_'); if (!denMoi.has(tu) || den > denMoi.get(tu)) denMoi.set(tu, den); }
     for (const r of coop_ban) {
       if (r.ky.split('_')[1] !== denMoi.get(r.ky.split('_')[0])) continue;
-      const s = sku.get(r.sku) || {}, [tu, den] = r.ky.split('_'), sp = s.san_pham || r.sku, p = gia.get('Co.op|' + sp);
+      const s = sku.get(r.sku) || {}, [tu, den] = r.ky.split('_'), sp = s.san_pham || r.sku;
       out.push({ he_thong: 'Co.op', ky: r.ky, tu, den, so_ngay: ngay(tu, den), cua_hang: ((ch.get(r.ch) || {}).ten_ch || r.ch).replace(/\s-\s(BD|BN|LMX|MT|VT)$/, ''), khu_vuc: khuVuc('Co.op', (ch.get(r.ch) || {}).ten_ch || r.ch, (ch.get(r.ch) || {}).vung),
-        brand: s.brand || 'Không rõ', san_pham: sp, sl: Number(r.sl_ban) || 0, ds: p ? (Number(r.sl_ban) || 0) * p : null, gv: Number(r.gt_ban) || 0, ton: Number(r.sl_ton) || 0, nhap: null });
+        brand: s.brand || 'Không rõ', san_pham: sp, sl: Number(r.sl_ban) || 0, ds: Number(r.gt_ban) || 0, ton: Number(r.sl_ton) || 0, nhap: null });
     }
     // Tuần chưa có số (cả tuần bán 0, VD tuần ở tương lai sheet để sẵn) thì bỏ, không tính vào số ngày của tháng
     const slTuan = new Map(); for (const r of emart_tuan) slTuan.set(r.tuan, (slTuan.get(r.tuan) || 0) + (Number(r.sl) || 0));
@@ -1846,9 +1842,7 @@ function drawSO() {
   setText('so-ngay', vi(r.sl_ngay, r.sl_ngay < 20 ? 1 : 0));
   document.getElementById('so-ngay-sub').replaceChildren(...(r.tang == null ? [ky === 'kiem-ton' ? 'Mới có một kỳ đếm, chưa có kỳ trước' : 'Chưa có kỳ trước để so sánh'] : (() => { const s = document.createElement('span'); s.className = r.tang >= 0 ? 'sv-up' : 'sv-down'; s.textContent = sgn(r.tang); return [s, ' so với kỳ trước']; })()));
   setText('so-ds', ty(r.ds));
-  setText('so-gv', r.gv == null ? 'Chưa có dữ liệu' : ty(r.gv));
-  document.getElementById('so-gv-sub').textContent = r.gv == null ? 'File của hệ thống này không có giá vốn' : 'Đúng số trong file Co.op (cột TTVon-TH), giá Co.op nhập vào' + (r.ds ? ` · bằng ${vi(r.gv / r.ds * 100, 1)}% doanh số tại quầy` : '');
-  document.getElementById('so-ds-sub').textContent = (ht === 'Emart' ? 'Theo cột doanh số trong sheet Emart (giá sau khuyến mãi)' : 'Sản lượng × giá bán lẻ bảng giá') + (r.thieu_gia ? `; ${vi(r.thieu_gia)} dòng chưa có giá nên chưa tính` : '');
+  document.getElementById('so-ds-sub').textContent = (ht === 'Emart' ? 'Theo cột doanh số trong sheet Emart (giá sau khuyến mãi)' : ht === 'Co.op' ? 'Đúng số trong file Co.op (cột TTVon-TH)' : 'Sản lượng × giá bán lẻ bảng giá') + (r.thieu_gia ? `; ${vi(r.thieu_gia)} dòng chưa có giá nên chưa tính` : '');
   setText('so-vao', !vaoTach ? '—' : r.vao == null ? 'Chưa có dữ liệu' : vi(r.vao));
   document.getElementById('so-vao-sub').textContent = !vaoTach ? 'Số TVP giao vào chưa tách được theo khu vực' : r.vao == null ? '' : `${r.vao_nguon === 'TVP giao vào' ? 'TVP giao vào (sổ bán hàng)' : 'Hàng nhập tại các siêu thị được đếm'} · bán ra ÷ hàng vào: ${r.ban_vao == null ? '–' : vi(r.ban_vao, 2)}${r.vao ? ' · ' + (r.vao >= r.sl ? `vào nhiều hơn bán ra ${vi(r.vao - r.sl)}` : `bán ra nhiều hơn vào ${vi(r.sl - r.vao)}`) : ''}`;
   setText('so-ton', r.ton == null ? 'Chưa có dữ liệu' : vi(r.ton));
@@ -1862,13 +1856,13 @@ function drawSO() {
     const q = document.getElementById('so-ch-q').value.trim().toLowerCase();
     const rows = dc.data.filter((x) => x.he_thong === ht && x.ky === ky && (!q || x.cua_hang.toLowerCase().includes(q)));
     fillTable('#t-so-ch', soSorted(rows, soSort.ch, 't-so-ch'), (x) => [x.he_thong, x.ky, x.cua_hang].map(enc).join(','),
-      (x) => [[x.cua_hang, 'l'], [vi(x.wil)], [vi(x.gungon)], [vi(x.guyumi)], [vi(x.ma_bay)], [vi(x.sl)], [soNum(x.sl_ngay, 1)], [vnd(x.ds)], [x.gv == null ? '–' : vnd(x.gv)], [x.ton == null ? 'Chưa có dữ liệu' : vi(x.ton)], soTang(x.tang)]);
+      (x) => [[x.cua_hang, 'l'], [vi(x.wil)], [vi(x.gungon)], [vi(x.guyumi)], [vi(x.ma_bay)], [vi(x.sl)], [soNum(x.sl_ngay, 1)], [vnd(x.ds)], [x.ton == null ? 'Chưa có dữ liệu' : vi(x.ton)], soTang(x.tang)]);
   } else if (dc.status === 'error') document.querySelector('#t-so-ch tbody').replaceChildren();
   if (dp.status === 'ok') {
     const q = document.getElementById('so-sp-q').value.trim().toLowerCase();
     const rows = dp.data.filter((x) => x.he_thong === ht && x.ky === ky && (!br || x.brand === br) && (!q || (x.san_pham + ' ' + x.brand).toLowerCase().includes(q)));
     fillTable('#t-so-sp', soSorted(rows, soSort.sp, 't-so-sp'), (x) => [x.he_thong, x.ky, x.san_pham].map(enc).join(','),
-      (x) => [[x.brand, 'l'], [x.san_pham, 'l'], [vi(x.sl)], [soNum(x.sl_ngay, 1)], [vnd(x.ds)], [x.gv == null ? '–' : vnd(x.gv)], [vi(x.so_ch)], [x.ton == null ? 'Chưa có dữ liệu' : vi(x.ton)],
+      (x) => [[x.brand, 'l'], [x.san_pham, 'l'], [vi(x.sl)], [soNum(x.sl_ngay, 1)], [vnd(x.ds)], [vi(x.so_ch)], [x.ton == null ? 'Chưa có dữ liệu' : vi(x.ton)],
         [x.ngay_ton == null ? '–' : vi(x.ngay_ton, 1)], [x.het == null ? '–' : vi(x.het), x.het ? 'sv-down' : ''], soTang(x.tang)]);
   } else if (dp.status === 'error') document.querySelector('#t-so-sp tbody').replaceChildren();
 }
