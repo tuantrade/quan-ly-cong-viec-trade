@@ -111,7 +111,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     emart_tuan:  { bang:'ds_emart_tuan', cot:'*', thu_tu:'tu' },
     gia_ban:     { bang:'gia_ban', cot:'he_thong,brand:nhan_hang,san_pham,ten_bang_gia,gia_mua,giam,trading_term,tvp_nhan,gia_von,ln_tvp,ty_le_ln,gia_le,le_tren_mua,ghi_chu', thu_tu:'id',
                    khach:{ bang:'gia_ban_cong_khai', cot:'he_thong,brand:nhan_hang,san_pham,giam,trading_term,gia_le,ghi_chu' } },
-    kiem_ton_ctv:{ bo_so:'kiem_ton_ctv' }, baseline:{ bo_so:'baseline' }, baseline_wil:{ bo_so:'baseline_wil' }   // bộ số đã tính sẵn
+    kiem_ton_ctv:{ bo_so:'kiem_ton_ctv' }, winmart_ban:{ bo_so:'winmart_ban' }, baseline:{ bo_so:'baseline' }, baseline_wil:{ bo_so:'baseline_wil' }   // bộ số đã tính sẵn
   };
   var ds = {}, calcs = {}, kq = {}, nghe = [], thamSo = {}, laKhach = false;
   Object.keys(NGUON).forEach(function(id){ ds[id] = { status:'loading', data:[] }; });
@@ -599,10 +599,10 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     </section>
 
     <ul class="sv-foot" id="so-cach-tinh">
-      <li>Cùng một cách trình bày cho mọi hệ thống. Nguồn số bán ra: Co.op: file bán ra – tồn kho theo cửa hàng Co.op gửi, theo tháng (tháng đang chạy theo kỳ của file). Emart: Google Sheet "[EMART] SELL OUT THÁNG" (sheet SELL OUT, T10, T11), cộng các tuần thành tháng. Lotte và GO! / Big C: file cộng tác viên đếm tồn, bán ra = tồn đầu + hàng nhập − tồn cuối, mỗi siêu thị một kỳ đếm riêng.</li>
+      <li>Cùng một cách trình bày cho mọi hệ thống. Nguồn số bán ra: Co.op: file bán ra – tồn kho theo cửa hàng Co.op gửi, theo tháng (tháng đang chạy theo kỳ của file). Emart: Google Sheet "[EMART] SELL OUT THÁNG" (sheet SELL OUT, T10, T11), cộng các tuần thành tháng. Lotte và GO! / Big C: file cộng tác viên đếm tồn, bán ra = tồn đầu + hàng nhập − tồn cuối, mỗi siêu thị một kỳ đếm riêng. WinMart: file Template Data Share WinMart gửi (tab Bán: sản lượng bán trong tháng; tab Tồn: tồn cuối), file không có tiền nên doanh số = sản lượng × giá bán lẻ bảng giá, chưa có giá thì ghi số dòng thiếu; khu vực HCM = siêu thị có mã HCM hoặc BDG trong tên.</li>
       <li>Bình quân 1 ngày = sản lượng ÷ số ngày của kỳ, tính cho từng siêu thị rồi cộng lại (các siêu thị kiểm tồn có số ngày đếm khác nhau). Biểu đồ theo kỳ tính bằng tiền theo cùng cách: doanh số tại quầy ÷ số ngày của kỳ. "So với kỳ trước" so bình quân 1 ngày với kỳ liền trước của cùng hệ thống; riêng bảng theo siêu thị so doanh số tại quầy bình quân 1 ngày.</li>
       <li>Doanh số bán ra: Co.op lấy đúng giá trị trong file Co.op gửi (cột TTVon-TH), không nhân giá bán lẻ. Emart lấy đúng cột Doanh số trong sheet (giá bán lẻ sau khuyến mãi). Lotte, GO! / Big C = sản lượng × giá bán lẻ trong bảng giá siêu thị (tab 4), tức giá niêm yết: ngày siêu thị giảm giá thì doanh số thật thấp hơn. Mã chưa có giá dùng được thì chưa tính và có ghi số dòng thiếu.</li>
-      <li>Hàng vào siêu thị cùng kỳ: Co.op và Emart = số TVP giao vào (sổ bán hàng, bán − trả lại, cùng ngày với kỳ; Co.op gồm Co.opMart, Co.op Food, Co.op Finelife). Lotte, GO! / Big C = hàng nhập trong file kiểm tồn của các siêu thị được đếm. Bán ra ÷ hàng vào dưới 1 nghĩa là hàng vào nhiều hơn hàng bán ra.</li>
+      <li>Hàng vào siêu thị cùng kỳ: Co.op, Emart, WinMart = số TVP giao vào (sổ bán hàng, bán − trả lại, cùng ngày với kỳ; Co.op gồm Co.opMart, Co.op Food, Co.op Finelife). Lotte, GO! / Big C = hàng nhập trong file kiểm tồn của các siêu thị được đếm. Bán ra ÷ hàng vào dưới 1 nghĩa là hàng vào nhiều hơn hàng bán ra.</li>
       <li>Tồn cuối kỳ: Co.op theo file Co.op; Lotte, GO! / Big C theo số đếm cuối kỳ; Emart chưa có số tồn. Số ngày tồn kho = tồn cuối ÷ bình quân bán 1 ngày.</li>
       <li>Tên sản phẩm đã thống nhất theo tên ngắn cho mọi hệ thống. Co.op mã khuyến mãi "Trà sữa matcha 170g" quy về Trà sữa matcha.</li>
     </ul>
@@ -673,8 +673,8 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
       </div>
     </section>
     <ul class="sv-foot">
-      <li><b>Giao vào</b>: Co.op, Emart = số TVP giao (sổ bán hàng: bán − trả lại, không gồm hàng đổi 0đ) trong đúng các ngày của kỳ bán ra; Co.op gồm Co.opMart, Co.op Food, Co.op Finelife. Lotte, GO! / Big C = hàng nhập trong file kiểm tồn của các siêu thị có CTV đếm. Hàng giao cuối kỳ thường bán ở kỳ sau, nên tỷ lệ từng kỳ dao động; xem "Cả năm" để thấy xu hướng.</li>
-      <li><b>Bán ra</b>: Co.op theo file bán ra – tồn kho của Co.op; Emart theo sheet SELL OUT cộng tuần thành tháng (Emart không có tồn); Lotte, GO! / Big C = tồn đầu + nhập − tồn cuối của file kiểm tồn. <b>Bán / ngày</b> tính cho từng siêu thị rồi cộng lại. <b>Đủ bán (ngày)</b> = tồn cuối ÷ bán / ngày.</li>
+      <li><b>Giao vào</b>: Co.op, Emart, WinMart = số TVP giao (sổ bán hàng: bán − trả lại, không gồm hàng đổi 0đ) trong đúng các ngày của kỳ bán ra; Co.op gồm Co.opMart, Co.op Food, Co.op Finelife. Lotte, GO! / Big C = hàng nhập trong file kiểm tồn của các siêu thị có CTV đếm. Hàng giao cuối kỳ thường bán ở kỳ sau, nên tỷ lệ từng kỳ dao động; xem "Cả năm" để thấy xu hướng.</li>
+      <li><b>Bán ra</b>: Co.op theo file bán ra – tồn kho của Co.op; Emart theo sheet SELL OUT cộng tuần thành tháng (Emart không có tồn); Lotte, GO! / Big C = tồn đầu + nhập − tồn cuối của file kiểm tồn; WinMart theo file Template Data Share WinMart gửi (tab Bán, tab Tồn). <b>Bán / ngày</b> tính cho từng siêu thị rồi cộng lại. <b>Đủ bán (ngày)</b> = tồn cuối ÷ bán / ngày.</li>
       <li><b>Tiền</b>: giao vào theo giá TVP bán cho siêu thị (doanh thu thuần); doanh số bán ra: Co.op theo giá trị trong file Co.op, nơi khác theo giá bán lẻ. Hai cột khác giá nên không so trực tiếp với nhau.</li>
       <li><b>Tín hiệu</b> (theo số đo, ngưỡng cố định): <b>Sắp hết</b> = tồn chỉ đủ bán dưới 14 ngày; <b>Dồn hàng</b> = bán ra dưới 70% giao vào và tồn đủ bán trên 60 ngày (Emart không có tồn: chỉ xét tỷ lệ); <b>Tồn nhiều</b> = tồn đủ bán trên 90 ngày; <b>Không bán</b> = có hàng / có giao mà bán ra bằng 0.</li>
     </ul>
@@ -1619,10 +1619,10 @@ function fillTable(sel, rows, keyFn, cellsFn) {
 
 // ================= SELL-OUT (chung cho mọi hệ thống) =================
 dash.calc('so_rows', {
-  inputs: ['coop_ban', 'coop_sku', 'coop_ch', 'emart_tuan', 'kiem_ton_ctv', 'gia_ban'],
+  inputs: ['coop_ban', 'coop_sku', 'coop_ch', 'emart_tuan', 'kiem_ton_ctv', 'gia_ban', 'winmart_ban'],
   title: 'Sell-out: dòng chung mọi hệ thống',
   description: 'Đưa số bán ra của Co.op (theo kỳ file), Emart (cộng tuần thành tháng) và kiểm tồn Lotte, GO! / Big C về một dạng: hệ thống, kỳ, siêu thị, brand, sản phẩm, sản lượng, doanh số tại quầy (Emart: cột doanh số; nơi khác: sản lượng × giá bán lẻ bảng giá), tồn cuối, hàng nhập.',
-  fn: (coop_ban, coop_sku, coop_ch, emart_tuan, kiem_ton_ctv, gia_ban) => {
+  fn: (coop_ban, coop_sku, coop_ch, emart_tuan, kiem_ton_ctv, gia_ban, winmart_ban) => {
     const gia = new Map(gia_ban.filter((p) => p.gia_le && !/kiểm tra/.test(p.ghi_chu || '')).map((p) => [p.he_thong + '|' + p.san_pham, p.gia_le]));
     const sku = new Map(coop_sku.map((s) => [s.ma_sku_coop, s])), ch = new Map(coop_ch.map((c) => [c.ma_ch, c]));
     const ngay = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
@@ -1656,10 +1656,16 @@ dash.calc('so_rows', {
       out.push({ he_thong: r.he_thong, ky: 'kiem-ton', tu: r.ngay_dau, den: r.ngay_cuoi, so_ngay: r.so_ngay, cua_hang: r.cua_hang, khu_vuc: khuVuc(r.he_thong, r.cua_hang, ''), brand: r.brand, san_pham: r.san_pham,
         sl: r.ban, ds: p ? r.ban * p : null, ton: r.ton_cuoi, nhap: r.nhap });
     }
+    // WinMart: file Template Data Share (tab Bán = sản lượng bán trong tháng, tab Tồn = tồn cuối), không có tiền: doanh số = sản lượng × giá bán lẻ bảng giá nếu có
+    for (const r of (winmart_ban || [])) {
+      const p = gia.get('WinMart|' + r.san_pham) || gia.get('WinMart / WinMart+|' + r.san_pham);
+      out.push({ he_thong: 'WinMart', ky: r.tu.slice(0, 7), tu: r.tu, den: r.den, so_ngay: ngay(r.tu, r.den), cua_hang: r.cua_hang, khu_vuc: /\b(HCM|BDG)\b/.test(r.cua_hang) ? 'HCM' : 'Tỉnh',
+        brand: r.brand || 'Wil', san_pham: r.san_pham, sl: Number(r.ban) || 0, ds: p ? (Number(r.ban) || 0) * p : null, ton: Number(r.ton) || 0, nhap: null });
+    }
     return out;
   },
 });
-const SO_HT = ['Co.op', 'Emart', 'GO! / Big C', 'Lotte Mart'];
+const SO_HT = ['Co.op', 'Emart', 'GO! / Big C', 'Lotte Mart', 'WinMart'];
 /* Khu vực HCM / Tỉnh của siêu thị, xếp theo tên. Bình Dương (Lotte Bình Dương, GO Dĩ An, CF BD …) tính là HCM theo yêu cầu; Bà Rịa – Vũng Tàu tính là Tỉnh.
    Co.op: vùng BN (miền Bắc) và MT (miền Tây) đều là Tỉnh; các vùng khác xét theo tên. Emart: cả 3 siêu thị ở HCM. Tên không có địa danh tỉnh nào thì là HCM. */
 const KV_TINH = ['phan thiet', 'p\\.thiet', 'qui nhon', 'quy nhon', 'tuy hoa', 'phu yen', 'pleiku', 'bien hoa', 'dong xoai', 'binh phuoc', 'da nang', 'rach mieu',
@@ -1696,9 +1702,9 @@ dash.calc('so_ky', {
     }
     const rows = [...g.values()].map(({ ch, ...x }) => {
       let vao = x.nhap, vao_nguon = 'hàng nhập (kiểm tồn)';
-      if (x.he_thong === 'Co.op' || x.he_thong === 'Emart') {
+      if (x.he_thong === 'Co.op' || x.he_thong === 'Emart' || x.he_thong === 'WinMart') {
         vao_nguon = 'TVP giao vào'; vao = 0;
-        for (const s of sellin) if ((x.he_thong === 'Co.op' ? SO_COOP.has(s.he_thong) : s.he_thong === 'Emart') && s.ngay >= x.tu && s.ngay <= x.den && (!x.brand ? s.brand !== 'Không theo brand' : s.brand === x.brand)) vao += (Number(s.sl_ban) || 0) - (Number(s.sl_tra) || 0);
+        for (const s of sellin) if ((x.he_thong === 'Co.op' ? SO_COOP.has(s.he_thong) : x.he_thong === 'WinMart' ? s.he_thong === 'WinMart / WinMart+' : s.he_thong === 'Emart') && s.ngay >= x.tu && s.ngay <= x.den && (!x.brand ? s.brand !== 'Không theo brand' : s.brand === x.brand)) vao += (Number(s.sl_ban) || 0) - (Number(s.sl_tra) || 0);
       }
       return { ...x, so_ch: ch.size, vao, vao_nguon, ban_vao: vao ? x.sl / vao : null, ngay_ton: x.ton != null && x.sl_ngay ? x.ton / x.sl_ngay : null };
     });
@@ -1836,13 +1842,13 @@ function drawSO() {
   const r = d.data.find((x) => x.he_thong === ht && x.ky === ky && x.brand === br) || { sl: 0, sl_ngay: 0, ds: 0, thieu_gia: 0, so_ch: 0, so_ngay: 0, tu: all[0].tu, den: all[0].den, ky };
   const nm = ht === 'Lotte Mart' ? 'Lotte' : ht;
   document.getElementById('so-title').textContent = `Sell-out ${nm}${soKv ? ' · ' + soKv : ''}: bán ra tại siêu thị`;
-  const vaoTach = !soKv || !['Co.op', 'Emart'].includes(ht);   // sổ bán hàng TVP chỉ có tổng cả hệ thống, chưa tách được theo khu vực
+  const vaoTach = !soKv || !['Co.op', 'Emart', 'WinMart'].includes(ht);   // sổ bán hàng TVP chỉ có tổng cả hệ thống, chưa tách được theo khu vực
   setText('so-sl', vi(r.sl));
   document.getElementById('so-sl-sub').textContent = `${soKyLabel(r)} · ${vi(r.so_ch)} siêu thị có bán`;
   setText('so-ngay', vi(r.sl_ngay, r.sl_ngay < 20 ? 1 : 0));
   document.getElementById('so-ngay-sub').replaceChildren(...(r.tang == null ? [ky === 'kiem-ton' ? 'Mới có một kỳ đếm, chưa có kỳ trước' : 'Chưa có kỳ trước để so sánh'] : (() => { const s = document.createElement('span'); s.className = r.tang >= 0 ? 'sv-up' : 'sv-down'; s.textContent = sgn(r.tang); return [s, ' so với kỳ trước']; })()));
-  setText('so-ds', ty(r.ds));
-  document.getElementById('so-ds-sub').textContent = (ht === 'Emart' ? 'Theo cột doanh số trong sheet Emart (giá sau khuyến mãi)' : ht === 'Co.op' ? 'Đúng số trong file Co.op (cột TTVon-TH)' : 'Sản lượng × giá bán lẻ bảng giá') + (r.thieu_gia ? `; ${vi(r.thieu_gia)} dòng chưa có giá nên chưa tính` : '');
+  setText('so-ds', !r.ds && r.thieu_gia ? 'Chưa có dữ liệu' : ty(r.ds));
+  document.getElementById('so-ds-sub').textContent = (ht === 'Emart' ? 'Theo cột doanh số trong sheet Emart (giá sau khuyến mãi)' : ht === 'Co.op' ? 'Đúng số trong file Co.op (cột TTVon-TH)' : 'Sản lượng × giá bán lẻ bảng giá') + (r.thieu_gia ? (!r.ds ? '; bảng giá chưa có giá bán lẻ của hệ thống này' : `; ${vi(r.thieu_gia)} dòng chưa có giá nên chưa tính`) : '');
   setText('so-vao', !vaoTach ? '—' : r.vao == null ? 'Chưa có dữ liệu' : vi(r.vao));
   document.getElementById('so-vao-sub').textContent = !vaoTach ? 'Số TVP giao vào chưa tách được theo khu vực' : r.vao == null ? '' : `${r.vao_nguon === 'TVP giao vào' ? 'TVP giao vào (sổ bán hàng)' : 'Hàng nhập tại các siêu thị được đếm'} · bán ra ÷ hàng vào: ${r.ban_vao == null ? '–' : vi(r.ban_vao, 2)}${r.vao ? ' · ' + (r.vao >= r.sl ? `vào nhiều hơn bán ra ${vi(r.vao - r.sl)}` : `bán ra nhiều hơn vào ${vi(r.sl - r.vao)}`) : ''}`;
   setText('so-ton', r.ton == null ? 'Chưa có dữ liệu' : vi(r.ton));
@@ -2084,7 +2090,7 @@ function drawGia() {
 }
 
 // ---------- SO SÁNH SELL-IN & SELL-OUT (cùng hệ thống, cùng kỳ, theo số lượng)
-const SS_THU_TU = ['Co.op', 'Emart', 'GO! / Big C', 'Lotte Mart'];
+const SS_THU_TU = ['Co.op', 'Emart', 'GO! / Big C', 'Lotte Mart', 'WinMart'];
 const ssEls = { ht: document.getElementById('ss-ht'), ky: document.getElementById('ss-ky'), br: document.getElementById('ss-br'), q: document.getElementById('ss-q'), qch: document.getElementById('ss-qch') };
 let ssKy = null, ssTin = '', ssSort = { sp: { k: 'vao', dir: -1 }, ch: { k: 'ban', dir: -1 } };
 ssEls.ht.addEventListener('change', () => { ssKy = null; ssTin = ''; drawSS(); });
@@ -2138,7 +2144,7 @@ function drawSS() {
   const kyChon = ssKy === 'ca-nam' ? kysNam : kys.filter((k) => k.ky === ssKy), kySet = new Set(kyChon.map((k) => k.ky)), kyMoi = kyChon[kyChon.length - 1];
   const brs = [...new Set(soHt.map((r) => r.brand))].filter((b) => b && b !== 'Không rõ').sort((a, b) => BRANDS.indexOf(a) - BRANDS.indexOf(b)), brCu = ssEls.br.value;
   ssEls.br.replaceChildren(new Option('Tất cả brand', ''), ...brs.map((b) => new Option(b, b))); ssEls.br.value = brs.includes(brCu) ? brCu : ''; const br = ssEls.br.value;
-  const coVaoSi = ht === 'Co.op' || ht === 'Emart', htSi = (h) => ht === 'Co.op' ? SO_COOP.has(h) : h === ht, map = ssGhepMa(), n = (x) => Number(x) || 0;
+  const coVaoSi = ht === 'Co.op' || ht === 'Emart' || ht === 'WinMart', htSi = (h) => ht === 'Co.op' ? SO_COOP.has(h) : ht === 'WinMart' ? h === 'WinMart / WinMart+' : h === ht, map = ssGhepMa(), n = (x) => Number(x) || 0;
   // gom theo kỳ: bán ra (từng siêu thị) + giao vào
   function gom(kyList, laySp) {
     const ks = new Set(kyList.map((k) => k.ky)), rs = soHt.filter((r) => ks.has(r.ky) && (!br || r.brand === br)), sp = new Map(), ch = new Map(), moi = kyList[kyList.length - 1];
