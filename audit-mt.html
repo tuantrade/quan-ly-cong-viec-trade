@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit trưng bày MT</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="cau-hinh.js"></script>
+<style>
+
+:root{color-scheme:light;
+--font-anthropic-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--font-anthropic-serif:Georgia,"Times New Roman",serif;
+--cds-radius:10px;--cds-pad-lg:16px;--cds-pad-sm:8px;--cds-pad-xs:4px;--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:14px;
+--cds-font-size-title:26px;--cds-font-size-heading:17px;--cds-font-size-body:14px;--cds-font-size-caption:12.5px;
+--cds-font-weight-medium:600;--cds-dur-slow:300ms}
+html,body{margin:0;background:#f3f9f5;color:#15281c;font-family:var(--font-anthropic-sans);line-height:1.45}
+#dash-root{max-width:1280px;margin:0 auto;padding:16px}
+.bc-cu{max-width:1280px;margin:0 auto;padding:10px 16px 0;font-size:12px;color:#5a6f61}
+@media print{.au .tabs,.au .filters{display:none}.au .scroll{max-height:none;overflow:visible}.au .page[hidden]{display:flex!important}}
+
+:root{--font-anthropic-sans:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.bc-top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid #d5e8db;background:#fff}
+.bc-top a{color:inherit} .bc-top .nho{font-size:12px;color:#5a6f61}
+.bc-thong-bao{padding:14px 16px;border:1px solid #d5e8db;border-radius:10px;background:#fff;margin:16px auto;max-width:1248px}
+</style>
+<script>
+/* ===== Lớp thay cho bộ máy dashboard: số audit lấy từ Supabase (tai_lieu_noi_bo, khóa audit_trung_bay_mt) ===== */
+(function(){
+  var src = {}, calcs = {}, cache = {}, subs = [], san = false;
+  function get(id){
+    if (src[id]) return src[id];
+    if (cache[id]) return cache[id];
+    var c = calcs[id]; if (!c) return null;
+    cache[id] = c.fn.apply(null, c.inputs.map(get));
+    return cache[id];
+  }
+  window.dash = {
+    calc: function(id, o){ calcs[id] = o; },
+    loader: function(){},
+    data: function(id){ if (!san) return { status:'loading', data:[] }; var d = get(id); return d ? {status:'ok', data:d, message:'', refreshing:false, truncated:false, meta:null} : {status:'missing', data:[]}; },
+    onData: function(fn){ subs.push(fn); if (san) fn(); },
+    setLink: function(name){ try { history.replaceState(null, '', '#' + name); } catch(e){} },
+    params: function(){ return {}; }, setParams: function(){}, resetParams: function(){}, refresh: function(){},
+    colors: ['#1e8a4c','#d99a2b','#b93a2f','#2f6fb3']
+  };
+  window.__napAudit = function(RAW){
+    src = {}; cache = {};
+    ['visits','findings','stores','assortment'].forEach(function(k){
+      var rows = d3.csvParse(String(RAW[k] || '').replace(/^\ufeff/, ''));
+      var cols = rows.columns; rows = rows.map(function(r){ var o = {}; cols.forEach(function(c){ o[c] = r[c] === '' ? null : r[c]; }); return o; });
+      src[k] = rows; src[k].columns = cols;
+    });
+    san = true; subs.forEach(function(f){ f(); });
+  };
+  var t; window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(function(){ if (san) subs.forEach(function(f){ f(); }); }, 150); });
+})();
+</script>
+</head>
+<body>
+<script src="thanh-ben.js"></script>
+<div class="bc-top">
+  <div style="display:flex;align-items:center;gap:8px"><img src="logo-tvp.png" alt="Logo Trí Việt Phát" style="width:34px;height:auto"><a href="./#tong-quan">← Về app</a> · <b>Audit trưng bày MT</b> <span class="nho" id="bc-nguon"></span></div>
+  <div class="nho" id="bc-ai"></div>
+</div>
+<div id="bc-loi" class="bc-thong-bao" hidden></div>
+<div id="dash-root">
+<style>
+#dash-root .au {
+  --au-bg: #f3f9f5; --au-card: #ffffff; --au-line: #d5e8db; --au-line-soft: #e8f3ec;
+  --au-fg: #15281c; --au-muted: #5a6f61; --au-green: #1e8a4c; --au-green-dark: #136b39; --au-green-soft: #e3f3e8;
+  --au-amber: #a86a12; --au-amber-soft: #fbf1df; --au-red: #b93a2f; --au-red-soft: #fbe9e6;
+  font-family: var(--font-anthropic-sans); color: var(--au-fg); background: var(--au-bg);
+  border-radius: var(--cds-radius); padding: var(--cds-pad-lg);
+  display: flex; flex-direction: column; gap: var(--cds-gap-md);
+}
+.au .head { background: linear-gradient(135deg, #1e8a4c, #136b39); color: #ffffff; border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; justify-content: space-between; }
+.au .head h1 { font-family: var(--font-anthropic-sans); font-weight: var(--cds-font-weight-medium); letter-spacing: .04em; font-size: var(--cds-font-size-title); margin: 0; color: #ffffff; }
+.au .head .by { font-size: var(--cds-font-size-caption); letter-spacing: .18em; color: #c9eed6; margin-top: 2px; }
+.au .head .status { font-size: var(--cds-font-size-caption); color: #e6f6ec; text-align: right; max-width: 28rem; }
+.au .tabs { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); background: var(--au-card); border: 1px solid var(--au-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs); }
+.au .tabs button { font: inherit; font-size: var(--cds-font-size-body); border: 0; background: transparent; color: var(--au-muted); padding: var(--cds-pad-xs) 12px; border-radius: var(--cds-radius); cursor: pointer; }
+.au .tabs button:hover { background: var(--au-green-soft); color: var(--au-green-dark); }
+.au .tabs button[aria-selected=true] { background: var(--au-green); color: #ffffff; }
+.au .filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: flex-end; background: var(--au-card); border: 1px solid var(--au-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-lg); }
+.au .filters label { font-size: var(--cds-font-size-caption); color: var(--au-muted); display: flex; flex-direction: column; gap: 2px; }
+.au .filters .range { display: flex; align-items: center; gap: 4px; }
+.au .filters select, .au .filters input { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-radius: var(--cds-radius); border: 1px solid var(--au-line); background: #ffffff; color: var(--au-fg); min-width: 8rem; }
+.au .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-radius: var(--cds-radius); border: 1px solid var(--au-green); background: #ffffff; color: var(--au-green-dark); cursor: pointer; }
+.au .btn:hover { background: var(--au-green-soft); }
+.au .btn.on { background: var(--au-green); color: #ffffff; }
+.au .page { display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+.au .page[hidden] { display: none; }
+.au h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; color: var(--au-green-dark); }
+.au .note { color: var(--au-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); }
+.au .card { background: var(--au-card); border: 1px solid var(--au-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.au .card-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); justify-content: space-between; align-items: flex-start; }
+.au .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: var(--cds-gap-md); }
+.au .tile { border-left: 4px solid var(--au-green); }
+.au .tile.t-bad { border-left-color: var(--au-red); }
+.au .tile.t-warn { border-left-color: #d99a2b; }
+.au .tile .num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; color: var(--au-fg); }
+.au .tile .lbl { font-size: var(--cds-font-size-caption); color: var(--au-muted); margin-top: 2px; }
+.au .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--cds-gap-md); }
+.au .scroll { max-height: 32rem; overflow: auto; }
+.au table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.au th { position: sticky; top: 0; background: var(--au-green-soft); text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--au-green-dark); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--au-line); white-space: nowrap; z-index: 1; }
+.au td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--au-line-soft); vertical-align: top; color: var(--au-fg); }
+.au tbody tr:hover td { background: var(--au-bg); }
+.au td.n, .au th.n { text-align: right; }
+.au td.c { min-width: 8rem; }
+.au .ok-mark { color: var(--au-green); font-weight: var(--cds-font-weight-medium); }
+.au .err { color: var(--au-red); }
+.au .sub { display: block; color: var(--au-muted); }
+.au .pill { display: inline-block; padding: 1px var(--cds-pad-sm); border-radius: 999px; white-space: nowrap; }
+.au .pill.xs { background: var(--au-green); color: #ffffff; }
+.au .pill.ok { background: var(--au-green-soft); color: var(--au-green-dark); }
+.au .pill.warn { background: var(--au-amber-soft); color: var(--au-amber); }
+.au .pill.bad { background: var(--au-red-soft); color: var(--au-red); }
+.au .zero { color: var(--au-green-dark); }
+.au .pos { color: var(--au-red); font-weight: var(--cds-font-weight-medium); }
+.au .rank { display: inline-flex; min-width: 1.6rem; height: 1.6rem; align-items: center; justify-content: center; border-radius: 999px; background: var(--au-green-soft); color: var(--au-green-dark); font-weight: var(--cds-font-weight-medium); }
+.au .bars { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.au .bars .row { display: grid; grid-template-columns: 9rem 1fr 3.5rem; gap: var(--cds-gap-sm); align-items: center; font-size: var(--cds-font-size-caption); }
+.au .bars .track { height: 12px; background: var(--au-line-soft); border-radius: 6px; overflow: hidden; }
+.au .bars .fillbar { height: 100%; border-radius: 6px; }
+.au .bars .v { text-align: right; font-variant-numeric: tabular-nums; }
+.au .podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--cds-gap-md); }
+.au .podium ol { margin: 0; padding-left: 1.2rem; font-size: var(--cds-font-size-body); }
+.au .podium li { padding: 2px 0; }
+.au .podium li span { color: var(--au-muted); font-size: var(--cds-font-size-caption); }
+.au .empty { color: var(--au-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-sm) 0; }
+.au .rules { font-size: var(--cds-font-size-body); line-height: 1.7; }
+.au .rules b { font-weight: var(--cds-font-weight-medium); color: var(--au-green-dark); }
+.au [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+</style>
+
+<div class="au">
+  <header class="head" id="top">
+    <div>
+      <h1>AUDIT ĐIỂM BÁN SALE MT</h1>
+      <div class="by">BY TRADE MT</div>
+    </div>
+    <div class="status" id="status">—</div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Trang">
+    <button role="tab" data-tab="dashboard" aria-selected="true">📊 Dashboard</button>
+    <button role="tab" data-tab="danh-sach" aria-selected="false">📋 Danh sách</button>
+    <button role="tab" data-tab="tong-hop-loi" aria-selected="false">⚠ Tổng hợp lỗi</button>
+    <button role="tab" data-tab="xep-hang" aria-selected="false">🏆 Bảng xếp hạng</button>
+    <button role="tab" data-tab="luat-cham" aria-selected="false">📏 Luật chấm</button>
+  </nav>
+
+  <div class="filters" id="filters">
+    <label>📅 Tháng<select id="f-month"></select></label>
+    <label>📆 Từ ngày → Đến ngày<span class="range"><input id="f-from" type="date" min="2026-01-01" max="2099-12-31"> → <input id="f-to" type="date" min="2026-01-01" max="2099-12-31"></span></label>
+    <label>🧑‍💼 Sale<select id="f-sale"></select></label>
+    <label>🏬 Hệ thống<select id="f-sys"></select></label>
+    <label>🏪 Siêu thị<select id="f-store"></select></label>
+    <button class="btn" id="f-clear" type="button">Xóa lọc</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section class="page" id="dashboard">
+    <div class="tiles" id="kpis" data-source="scored_visits">
+      <div class="card tile"><div class="num" id="k-luot">—</div><div class="lbl">📋 Lượt đánh giá</div></div>
+      <div class="card tile t-warn"><div class="num" id="k-loi-tb">—</div><div class="lbl">📊 Tổng lỗi TB / lượt</div></div>
+      <div class="card tile"><div class="num" id="k-xs">—</div><div class="lbl">🏆 Xuất sắc (0 lỗi)</div></div>
+      <div class="card tile t-warn"><div class="num" id="k-ccl">—</div><div class="lbl">⚠ Cần cải thiện (≥1 lỗi)</div></div>
+      <div class="card tile"><div class="num" id="k-diem">—</div><div class="lbl">⭐ Điểm TB / 100</div></div>
+      <div class="card tile t-bad"><div class="num" id="k-liet">—</div><div class="lbl">⛔ Lượt dính lỗi liệt</div></div>
+    </div>
+
+    <div class="card" id="by-kpi" data-source="scored_visits">
+      <h2>Tỷ lệ lượt đạt theo từng nội dung</h2>
+      <p class="note">% lượt audit không ghi nhận lỗi ở nội dung đó.</p>
+      <div class="bars" id="kpi-bars"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card" id="sale-detail" data-source="scored_visits">
+        <h2>Sale — Chi tiết lỗi theo nội dung</h2>
+        <p class="note">Ít lỗi xếp trước.</p>
+        <div class="scroll"><table id="tbl-sale-detail"><thead><tr><th>Sale</th><th class="n">Lượt</th><th class="n">OOS</th><th class="n">T.Bày</th><th class="n">Giá-CTKM</th><th class="n">∑ Lỗi</th><th class="n">Điểm TB</th></tr></thead><tbody></tbody></table></div>
+        <div class="empty" hidden>Chưa có dữ liệu trong bộ lọc này.</div>
+      </div>
+      <div class="card" id="store-detail" data-source="scored_visits">
+        <h2>Siêu thị — Chi tiết lỗi theo nội dung</h2>
+        <p class="note">Ít lỗi xếp trước.</p>
+        <div class="scroll"><table id="tbl-store-detail"><thead><tr><th>Siêu thị</th><th>Hệ thống</th><th class="n">Lần KT</th><th class="n">OOS</th><th class="n">T.Bày</th><th class="n">Giá-CTKM</th><th class="n">∑ Lỗi</th><th class="n">Điểm TB</th></tr></thead><tbody></tbody></table></div>
+        <div class="empty" hidden>Chưa có dữ liệu trong bộ lọc này.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DANH SÁCH -->
+  <section class="page" id="danh-sach" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Lịch sử audit — tất cả lượt đánh giá</h2>
+          <p class="note">Nội dung không ghi nhận lỗi được tính đủ điểm (✓). Có lỗi thì ghi rõ lỗi và điểm còn lại.</p>
+        </div>
+        <div><button class="btn on" id="only-all" type="button">Tất cả</button> <button class="btn" id="only-err" type="button">Chỉ lượt có lỗi</button></div>
+      </div>
+      <div class="scroll">
+        <table id="tbl-visits" data-source="scored_visits">
+          <thead><tr>
+            <th>Ngày</th><th>Khung giờ</th><th>Sale</th><th>Siêu thị</th><th>Hệ thống</th>
+            <th>OOS /40</th><th>T.Bày /25</th><th>Giá-CTKM /35</th>
+            <th class="n">∑ Lỗi</th><th class="n">Điểm</th><th>Kết quả</th><th>Mã</th>
+          </tr></thead><tbody></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty-visits" hidden>Chưa có lượt audit nào trong bộ lọc này.</div>
+    </div>
+  </section>
+
+  <!-- TỔNG HỢP LỖI -->
+  <section class="page" id="tong-hop-loi" hidden>
+    <div class="card" id="kpi-table" data-source="scored_visits">
+      <h2>Tổng hợp lỗi theo nội dung</h2>
+      <p class="note">Mức độ: Cao khi trên 30% lượt vi phạm, Trung bình từ 10%, còn lại Thấp.</p>
+      <table id="tbl-kpi"><thead><tr><th>#</th><th>Nội dung</th><th class="n">Tổng lỗi</th><th class="n">% lượt vi phạm</th><th>Mức độ</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="grid2">
+      <div class="card" id="open-issues">
+        <h2>Lỗi chưa xử lý</h2>
+        <p class="note">Còn mở cho tới khi báo đã xử lý.</p>
+        <div class="scroll">
+          <table id="tbl-open" data-source="all_findings">
+            <thead><tr><th>Ngày</th><th>Siêu thị</th><th>Sale</th><th>Nội dung</th><th>Lỗi</th><th>Mã</th></tr></thead><tbody></tbody>
+          </table>
+        </div>
+        <div class="empty" id="empty-open" hidden>Không có lỗi chưa xử lý.</div>
+      </div>
+      <div class="card" id="top-oos" data-source="all_findings">
+        <h2>SKU hết hàng nhiều nhất</h2>
+        <p class="note">Số lần ghi nhận OOS theo SKU.</p>
+        <div class="scroll"><table id="tbl-oos"><thead><tr><th>#</th><th>SKU</th><th class="n">Lần OOS</th><th class="n">Số siêu thị</th></tr></thead><tbody></tbody></table></div>
+        <div class="empty" hidden>Chưa ghi nhận SKU hết hàng.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- XẾP HẠNG -->
+  <section class="page" id="xep-hang" hidden>
+    <div class="podium" data-source="scored_visits">
+      <div class="card"><h2>🏆 Top Sale tốt nhất</h2><p class="note">Ít lỗi nhất.</p><ol id="top-best"></ol><div class="empty" hidden>Chưa có dữ liệu.</div></div>
+      <div class="card"><h2>⚠ Sale nhiều lỗi nhất</h2><p class="note">Cần nhắc nhở.</p><ol id="top-worst"></ol><div class="empty" hidden>Chưa có dữ liệu.</div></div>
+    </div>
+    <div class="card" id="ranking" data-source="scored_visits">
+      <div class="card-head">
+        <div><h2>Bảng xếp hạng lỗi</h2><p class="note" id="rank-note">Ít lỗi → nhiều lỗi.</p></div>
+        <div>
+          <button class="btn on" data-by="Sale" type="button">🧑‍💼 Sale</button>
+          <button class="btn" data-by="Store" type="button">🏪 Siêu thị</button>
+          <button class="btn" data-by="Hệ thống" type="button">🏬 Hệ thống</button>
+          <button class="btn" id="rank-dir" type="button">↕ Ít → Nhiều</button>
+        </div>
+      </div>
+      <div class="scroll"><table id="tbl-rank"><thead><tr><th>#</th><th id="rank-col">Sale</th><th class="n">Lượt KT</th><th class="n">Tổng lỗi</th><th class="n">Lỗi / lượt</th><th class="n">Điểm TB</th><th>Xếp hạng</th></tr></thead><tbody></tbody></table></div>
+      <div class="empty" hidden>Chưa có dữ liệu trong bộ lọc này.</div>
+    </div>
+  </section>
+
+  <!-- LUẬT CHẤM -->
+  <section class="page" id="luat-cham" hidden>
+    <div class="card rules">
+      <h2>Luật chấm điểm (thang 100)</h2>
+      <p><b>Cách chấm:</b> mỗi hạng mục tính <b>% lỗi</b>. Điểm mỗi hạng mục = điểm tối đa × (1 − % lỗi). Từ 5% trở xuống: <b>vẫn trừ điểm theo %</b> nhưng <b>không tính là 1 lỗi vi phạm</b>, chỉ ghi nhận để sale chỉnh sửa. Trên 5%: trừ điểm và <b>tính 1 lỗi vi phạm</b>.</p>
+      <p><b>Hết hàng (OOS) — 40 điểm:</b> % lỗi = số SKU hết ÷ số SKU siêu thị đang kinh doanh theo file sản phẩm.</p>
+      <p><b>Trưng bày POG / vị trí — 25 điểm:</b> % lỗi = số SKU sai vị trí / thiếu facing / không đúng POG ÷ số SKU kinh doanh.</p>
+      <p><b>Bảng giá &amp; CTKM — 35 điểm:</b> bảng giá thường: % = số SKU thiếu/sai giá ÷ số SKU kinh doanh. CTKM: % = số SKU thiếu bảng giá/tem/POSM CTKM ÷ số SKU đang chạy CTKM (ghi "CTKM: 4" khi báo audit). Lượt có CTKM: giá thường 20 + CTKM 15 điểm, mỗi phần tính % riêng; lượt không có CTKM: cả 35 điểm tính theo giá thường.</p>
+      <p>Ví dụ: store 30 SKU thiếu 1 SKU = 3% → OOS còn 38,7 và không tính lỗi; thiếu 3 SKU = 10% → OOS còn 36 và tính 1 lỗi.</p>
+      <p><b>Đếm lỗi để xếp hạng:</b> mỗi lượt audit, mỗi hạng mục (OOS / Trưng bày / Bảng giá &amp; CTKM) có % lỗi <b>trên 5%</b> tính <b>1 lỗi vi phạm</b>, dù nhiều SKU; hạng mục từ 5% trở xuống vẫn bị trừ điểm theo % nhưng chỉ ghi nhận, không tính lỗi. Ví dụ: store 30 SKU, 3 SKU hết hàng (10%) + 1 SKU thiếu bảng giá (3%) = 1 lỗi cho lượt đó (tối đa 3 lỗi/lượt). Chi tiết từng SKU vẫn ghi đủ trong lịch sử audit và danh sách lỗi.</p>
+      <p><b>Lỗi đã xử lý:</b> lỗi sale đã sửa xong (báo "đã xử lý") thì <b>xóa ghi nhận lỗi</b>: không tính vào số lỗi, không còn trong danh sách lỗi chưa xử lý. <b>Điểm của lượt đó vẫn bị trừ</b> theo % lỗi như cũ.</p>
+      <p><b>Lỗi liệt</b> (Không đạt dù điểm cao): OOS trên 15% số SKU kinh doanh, hoặc mất vị trí trưng bày đã thuê.</p>
+      <p><b>Kết quả:</b> 0 lỗi vi phạm = Xuất sắc · từ 80 điểm = Đạt · 60–79 = Cần cải thiện · dưới 60 hoặc lỗi liệt = Không đạt.</p>
+      <p><b>Khung giờ:</b> 🌅 Sáng 8h–12h · 🌇 Chiều 13h–17h · 🌙 Tối 17h–21h.</p>
+      <p><b>Cập nhật:</b> sau mỗi lần audit, nhắn Claude theo mẫu "23/10 sáng, Co.op Rạch Miễu, hết hàng cơm gà" hoặc "Co.op Phú Thọ ok".</p>
+    </div>
+  </section>
+</div>
+
+<script>
+// ---- Scoring: one row per audit visit ----
+dash.calc('scored_visits', {
+  title: 'Điểm từng lượt audit',
+  description: 'Chấm 100 điểm mỗi lượt theo % lỗi từng hạng mục (OOS 40, trưng bày 25, giá-CTKM 35); điểm mỗi hạng mục = tối đa × (1 − % lỗi), kể cả khi % lỗi từ 5% trở xuống; lỗi liệt khi OOS trên 15% hoặc mất vị trí thuê; số lỗi = số hạng mục còn % lỗi trên 5% trong lượt (tối đa 3); lỗi từ 5% trở xuống hoặc đã xử lý chỉ ghi nhận, vẫn trừ điểm.',
+  inputs: ['visits', 'findings', 'stores', 'assortment'],
+  fn: (visits, findings, stores, assortment) => {
+    const st = new Map(stores.map(r => [r['Store'], r]));
+    const sku = new Map();
+    for (const a of assortment) if (a['Kinh doanh'] === 'Có') sku.set(a['Store'], (sku.get(a['Store']) || 0) + 1);
+    const catalog = new Set(assortment.map(a => a['SKU'])).size || 1;
+    const describe = (fs) => fs.map(f => [f['Loại lỗi'], f['SKU']].filter(Boolean).join(': ') + (String(f['Trạng thái'] || '').trim().toLowerCase() === 'đã xử lý' ? ' (đã xử lý)' : '')).join('; ');
+    return visits.map(v => {
+      const fs = findings.filter(f => f['Visit ID'] === v['ID']);
+      const crit = (c) => fs.filter(f => String(f['Tiêu chí']).trim().toLowerCase() === c);
+      const oosF = crit('oos'), tbF = crit('trưng bày'), gcF = crit('giá-ctkm');
+      const nSku = sku.get(v['Store']) || catalog;
+      const oos = new Set(oosF.map(f => f['SKU'])).size;
+      const pts = (max, p) => max * Math.max(0, 1 - p);
+      const uniq = (fs) => new Set(fs.map(f => f['SKU'] || f['ID'])).size;
+      const isKm = (f) => /ctkm|posm|tem|khuyến mãi|giảm giá/i.test(String(f['Loại lỗi']) + ' ' + String(f['Chi tiết'] || ''));
+      const kmF = gcF.filter(isKm), giaF = gcF.filter(f => !isKm(f));
+      const kmNote = String(v['Ghi chú'] || '').match(/CTKM\s*:?\s*(\d+)/i);
+      const nKm = Math.max(kmNote ? Number(kmNote[1]) : 0, uniq(kmF));
+      const sOos = Math.round(pts(40, oos / nSku) * 10) / 10;
+      const sTb = Math.round(pts(25, uniq(tbF) / nSku) * 10) / 10;
+      const sGc = Math.round((nKm ? pts(20, uniq(giaF) / nSku) + pts(15, uniq(kmF) / nKm) : pts(35, uniq(giaF) / nSku)) * 10) / 10;
+      const T = 0.05;
+      const op = (a) => a.filter(f => String(f['Trạng thái'] || '').trim().toLowerCase() !== 'đã xử lý');
+      const eOos = uniq(op(oosF)) / nSku > T ? 1 : 0;
+      const eTb = uniq(op(tbF)) / nSku > T ? 1 : 0;
+      const eGc = (nKm ? (uniq(op(giaF)) / nSku > T || uniq(op(kmF)) / nKm > T) : uniq(op(giaF)) / nSku > T) ? 1 : 0;
+      const liet = oos / nSku > 0.15 || tbF.some(f => /mất vị trí/i.test(f['Loại lỗi']));
+      const total = Math.round((sOos + sTb + sGc) * 10) / 10;
+      const s = st.get(v['Store']) || {};
+      return {
+        ID: v['ID'], 'Ngày': v['Ngày'], 'Khung giờ': v['Khung giờ'] || '', Store: v['Store'], Sale: s['Sale'] || 'Chưa gán', 'Hệ thống': s['Hệ thống'] || '',
+        'Nội dung OOS': oosF.length ? describe(oosF) : 'Đạt', 'Điểm OOS': sOos, 'Lỗi OOS': eOos, 'SKU lỗi OOS': oosF.length,
+        'Nội dung trưng bày': tbF.length ? describe(tbF) : 'Đạt', 'Điểm trưng bày': sTb, 'Lỗi trưng bày': eTb, 'SKU lỗi trưng bày': tbF.length,
+        'Nội dung giá CTKM': gcF.length ? describe(gcF) : 'Đạt', 'Điểm giá CTKM': sGc, 'Lỗi giá-CTKM': eGc, 'SKU lỗi giá-CTKM': gcF.length,
+        'Số lỗi': eOos + eTb + eGc, 'Số SKU lỗi': fs.length, 'Tổng điểm': total, 'Lỗi liệt': liet,
+        'Xếp loại': liet ? 'Không đạt' : eOos + eTb + eGc === 0 ? 'Xuất sắc' : total >= 80 ? 'Đạt' : total >= 60 ? 'Cần cải thiện' : 'Không đạt'
+      };
+    }).sort((x, y) => String(y['Ngày']).localeCompare(String(x['Ngày'])) || String(x['Khung giờ']).localeCompare(String(y['Khung giờ'])));
+  }
+});
+
+dash.calc('all_findings', {
+  title: 'Danh sách lỗi',
+  description: 'Mỗi lỗi ghi nhận khi audit, kèm sale phụ trách và hệ thống từ danh sách store.',
+  inputs: ['findings', 'stores'],
+  fn: (findings, stores) => {
+    const st = new Map(stores.map(r => [r['Store'], r]));
+    return findings.map(f => ({
+      ID: f['ID'], 'Ngày': f['Ngày'], Store: f['Store'], Sale: (st.get(f['Store']) || {})['Sale'] || 'Chưa gán', 'Hệ thống': (st.get(f['Store']) || {})['Hệ thống'] || '',
+      'Tiêu chí': f['Tiêu chí'], 'Mô tả': [f['Loại lỗi'], f['SKU']].filter(Boolean).join(': '), SKU: f['SKU'] || '',
+      'Đang mở': String(f['Trạng thái'] || '').trim().toLowerCase() !== 'đã xử lý'
+    })).sort((a, b) => String(b['Ngày']).localeCompare(String(a['Ngày'])));
+  }
+});
+
+// ---- Page ----
+const fmtNum = d3.format(','), fmtPct = d3.format('.0%');
+const fmtScore = (v) => v == null || isNaN(v) ? '—' : (Math.round(v * 10) / 10).toString().replace('.', ',');
+const fmtDate = (s) => { if (!s) return '—'; const d = new Date(String(s).slice(0, 10) + 'T00:00:00Z'); return isNaN(d) ? String(s) : d3.utcFormat('%d/%m/%Y')(d); };
+const fmtMonth = (m) => 'Tháng ' + +m.slice(5, 7) + '/' + m.slice(0, 4);
+const gradeCls = (g) => g === 'Xuất sắc' ? 'xs' : g === 'Đạt' ? 'ok' : g === 'Cần cải thiện' ? 'warn' : g ? 'bad' : '';
+const CRIT = [
+  { name: 'Hết hàng (OOS)', k: 'Nội dung OOS', s: 'Điểm OOS', e: 'Lỗi OOS', max: 40, key: 'oos' },
+  { name: 'Trưng bày POG / vị trí', k: 'Nội dung trưng bày', s: 'Điểm trưng bày', e: 'Lỗi trưng bày', max: 25, key: 'trưng bày' },
+  { name: 'Bảng giá & CTKM', k: 'Nội dung giá CTKM', s: 'Điểm giá CTKM', e: 'Lỗi giá-CTKM', max: 35, key: 'giá-ctkm' }
+];
+const GREEN = '#1e8a4c', AMBER = '#d99a2b', RED = '#b93a2f';
+
+const F = { month: '', from: '', to: '', sale: '', sys: '', store: '' };
+let onlyErr = false, rankBy = 'Sale', rankAsc = true;
+const pass = (r) => {
+  const d = String(r['Ngày'] || '').slice(0, 10);
+  return (!F.month || d.slice(0, 7) === F.month) && (!F.from || d >= F.from) && (!F.to || d <= F.to)
+    && (!F.sale || r.Sale === F.sale) && (!F.sys || r['Hệ thống'] === F.sys) && (!F.store || r.Store === F.store);
+};
+
+// tabs
+const tabs = [...document.querySelectorAll('.au .tabs button')];
+function showTab(id) {
+  if (!document.getElementById(id)) id = 'dashboard';
+  tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+  document.querySelectorAll('.au .page').forEach(p => { p.hidden = p.id !== id; });
+  document.getElementById('filters').hidden = id === 'luat-cham';
+  dash.setLink(id);
+}
+tabs.forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+showTab(location.hash.slice(1) || 'dashboard');
+
+// filters
+const el = (id) => document.getElementById(id);
+const bindSel = (id, key) => el(id).addEventListener('change', () => { F[key] = el(id).value; draw(); });
+bindSel('f-month', 'month'); bindSel('f-sale', 'sale'); bindSel('f-sys', 'sys'); bindSel('f-store', 'store');
+['from', 'to'].forEach(k => el('f-' + k).addEventListener('change', () => { const i = el('f-' + k); if (!i.value || i.validity.valid) { F[k] = i.value; draw(); } }));
+el('f-clear').addEventListener('click', () => { Object.keys(F).forEach(k => F[k] = ''); el('f-from').value = ''; el('f-to').value = ''; draw(); });
+el('only-all').addEventListener('click', () => { onlyErr = false; el('only-all').classList.add('on'); el('only-err').classList.remove('on'); draw(); });
+el('only-err').addEventListener('click', () => { onlyErr = true; el('only-err').classList.add('on'); el('only-all').classList.remove('on'); draw(); });
+document.querySelectorAll('#ranking [data-by]').forEach(b => b.addEventListener('click', () => {
+  rankBy = b.dataset.by; document.querySelectorAll('#ranking [data-by]').forEach(x => x.classList.toggle('on', x === b)); draw();
+}));
+el('rank-dir').addEventListener('click', () => { rankAsc = !rankAsc; el('rank-dir').textContent = rankAsc ? '↕ Ít → Nhiều' : '↕ Nhiều → Ít'; draw(); });
+
+function options(id, values, allLabel, cur, label) {
+  el(id).replaceChildren(new Option(allLabel, ''), ...values.map(v => new Option(label ? label(v) : v, v)));
+  el(id).value = values.includes(cur) ? cur : '';
+}
+
+function group(rows, key) {
+  const g = new Map();
+  for (const r of rows) { const k = r[key] || 'Chưa gán'; if (!g.has(k)) g.set(k, []); g.get(k).push(r); }
+  return [...g].map(([k, vs]) => {
+    const sum = (f) => vs.reduce((t, v) => t + v[f], 0);
+    return { name: k, sys: vs[0]['Hệ thống'], n: vs.length, oos: sum('Lỗi OOS'), tb: sum('Lỗi trưng bày'), gc: sum('Lỗi giá-CTKM'), err: sum('Số lỗi'), avg: sum('Tổng điểm') / vs.length };
+  }).sort((a, b) => a.err - b.err || b.avg - a.avg);
+}
+
+function rows(tableId, data, cells) {
+  const t = el(tableId), tb = t.querySelector('tbody');
+  d3.select(tb).selectAll('tr').data(data).join('tr').each(function (r, i) {
+    d3.select(this).selectAll('td').data(cells).join('td').attr('class', c => c.cls || null).each(function (c) { const s = d3.select(this).text(''); c.draw(s, r, i); });
+  });
+  const empty = t.closest('.card').querySelector('.empty');
+  if (empty) empty.hidden = data.length > 0;
+}
+const txt = (f, cls) => ({ cls, draw: (s, r) => s.text(typeof f === 'function' ? f(r) : (r[f] == null || r[f] === '' ? '—' : r[f])) });
+const errCell = (f) => ({ cls: 'n', draw: (s, r) => s.append('span').attr('class', r[f] ? 'pos' : 'zero').text(fmtNum(r[f])) });
+
+function draw() {
+  const sv = dash.data('scored_visits'), af = dash.data('all_findings'), sd = dash.data('stores');
+  const all = sv.status === 'ok' ? sv.data : [], findings = af.status === 'ok' ? af.data : [], stores = sd.status === 'ok' ? sd.data : [];
+
+  // filter choices
+  options('f-month', [...new Set(all.map(v => String(v['Ngày']).slice(0, 7)))].sort().reverse(), 'Tất cả', F.month, fmtMonth);
+  options('f-sale', [...new Set(stores.map(s => s['Sale'] || 'Chưa gán'))].sort(), 'Tất cả', F.sale);
+  options('f-sys', [...new Set(stores.map(s => s['Hệ thống']))].sort(), 'Tất cả', F.sys);
+  options('f-store', stores.filter(s => (!F.sale || (s['Sale'] || 'Chưa gán') === F.sale) && (!F.sys || s['Hệ thống'] === F.sys)).map(s => s['Store']).sort(), 'Tất cả', F.store);
+
+  const vs = all.filter(pass), fs = findings.filter(pass);
+  const n = vs.length, errs = vs.reduce((t, v) => t + v['Số lỗi'], 0);
+  el('status').textContent = sv.status !== 'ok' ? 'Đang đồng bộ dữ liệu…'
+    : all.length === 0 ? 'Chưa có lượt audit nào. Nhắn Claude sau mỗi lần audit để cập nhật.'
+    : 'Cập nhật đến ' + fmtDate(all[0]['Ngày']) + ' · ' + all.length + ' lượt audit';
+
+  // KPI tiles
+  const set = (id, v) => { el(id).textContent = sv.status === 'ok' ? v : '—'; };
+  set('k-luot', fmtNum(n));
+  set('k-loi-tb', n ? fmtScore(errs / n) : '—');
+  set('k-xs', fmtNum(vs.filter(v => v['Số lỗi'] === 0).length));
+  set('k-ccl', fmtNum(vs.filter(v => v['Số lỗi'] > 0).length));
+  set('k-diem', n ? fmtScore(vs.reduce((t, v) => t + v['Tổng điểm'], 0) / n) : '—');
+  set('k-liet', fmtNum(vs.filter(v => v['Lỗi liệt']).length));
+
+  // KPI bars
+  d3.select('#kpi-bars').selectAll('.row').data(CRIT).join(enter => {
+    const r = enter.append('div').attr('class', 'row');
+    r.append('div').attr('class', 'k'); r.append('div').attr('class', 'track').append('div').attr('class', 'fillbar'); r.append('div').attr('class', 'v');
+    return r;
+  }).each(function (c) {
+    const ok = n ? vs.filter(v => v[c.e] === 0).length / n : null, r = d3.select(this);
+    r.select('.k').text(c.name);
+    r.select('.fillbar').style('width', ok == null ? '0%' : (ok * 100) + '%').style('background', ok == null ? 'transparent' : ok >= 0.9 ? GREEN : ok >= 0.7 ? AMBER : RED);
+    r.select('.v').text(ok == null ? '—' : fmtPct(ok));
+  });
+
+  // Sale / store detail
+  rows('tbl-sale-detail', group(vs, 'Sale'), [txt('name'), txt(r => fmtNum(r.n), 'n'), errCell('oos'), errCell('tb'), errCell('gc'), errCell('err'), txt(r => fmtScore(r.avg), 'n')]);
+  rows('tbl-store-detail', group(vs, 'Store'), [txt('name'), txt('sys'), txt(r => fmtNum(r.n), 'n'), errCell('oos'), errCell('tb'), errCell('gc'), errCell('err'), txt(r => fmtScore(r.avg), 'n')]);
+
+  // Visit history
+  const hist = onlyErr ? vs.filter(v => v['Số lỗi'] > 0) : vs;
+  const critCell = (c) => ({ cls: 'c', draw: (s, r) => {
+    if (r[c.e] === 0) { s.append('span').attr('class', 'ok-mark').text('✓ Đạt'); if (r[c.k] !== 'Đạt') s.append('span').attr('class', 'sub').text('Ghi nhận, không tính lỗi: ' + r[c.k]); }
+    else s.append('span').attr('class', 'err').text('✗ ' + r[c.k]);
+    s.append('span').attr('class', 'sub').text(fmtScore(r[c.s]) + '/' + c.max);
+  } });
+  rows('tbl-visits', hist, [txt(r => fmtDate(r['Ngày'])), txt('Khung giờ'), txt('Sale'), txt('Store'), txt('Hệ thống'), ...CRIT.map(critCell), errCell('Số lỗi'),
+    txt(r => fmtScore(r['Tổng điểm']), 'n'), { draw: (s, r) => s.append('span').attr('class', 'pill ' + gradeCls(r['Xếp loại'])).text(r['Xếp loại']) }, txt('ID')]);
+  el('empty-visits').hidden = !(sv.status === 'ok' && hist.length === 0);
+
+  // Error summary by criterion
+  const kRows = CRIT.map(c => ({ name: c.name, err: vs.reduce((t, v) => t + v[c.e], 0), rate: n ? vs.filter(v => v[c.e] > 0).length / n : null })).sort((a, b) => b.err - a.err);
+  rows('tbl-kpi', kRows, [{ draw: (s, r, i) => s.text(i + 1) }, txt('name'), errCell('err'), txt(r => r.rate == null ? '—' : fmtPct(r.rate), 'n'),
+    { draw: (s, r) => { const lv = r.rate == null ? '' : r.rate > 0.3 ? 'Cao' : r.rate >= 0.1 ? 'Trung bình' : 'Thấp'; if (lv) s.append('span').attr('class', 'pill ' + (lv === 'Cao' ? 'bad' : lv === 'Trung bình' ? 'warn' : 'ok')).text(lv); else s.text('—'); } }]);
+
+  // Open issues and top OOS SKUs
+  const open = fs.filter(f => f['Đang mở']);
+  rows('tbl-open', open, [txt(r => fmtDate(r['Ngày'])), txt('Store'), txt('Sale'), txt('Tiêu chí'), { draw: (s, r) => s.append('span').attr('class', 'err').text(r['Mô tả']) }, txt('ID')]);
+  el('empty-open').hidden = !(af.status === 'ok' && open.length === 0);
+  const oosMap = new Map();
+  for (const f of fs) if (String(f['Tiêu chí']).toLowerCase() === 'oos' && f.SKU) { if (!oosMap.has(f.SKU)) oosMap.set(f.SKU, { sku: f.SKU, n: 0, st: new Set() }); const x = oosMap.get(f.SKU); x.n++; x.st.add(f.Store); }
+  const oosRows = [...oosMap.values()].sort((a, b) => b.n - a.n || b.st.size - a.st.size);
+  rows('tbl-oos', oosRows, [{ draw: (s, r, i) => s.append('span').attr('class', 'rank').text(i + 1) }, txt('sku'), txt(r => fmtNum(r.n), 'n'), txt(r => fmtNum(r.st.size), 'n')]);
+
+  // Ranking
+  const rk = group(vs, rankBy).map(r => ({ ...r, per: r.err / r.n }));
+  if (!rankAsc) rk.reverse();
+  el('rank-col').textContent = rankBy === 'Store' ? 'Siêu thị' : rankBy;
+  el('rank-note').textContent = rankAsc ? 'Ít lỗi → nhiều lỗi. Bằng số lỗi thì điểm TB cao xếp trước.' : 'Nhiều lỗi → ít lỗi.';
+  const badge = (r) => r.per === 0 ? ['Xuất sắc', 'xs'] : r.per <= 1 ? ['Tốt', 'ok'] : r.per <= 2 ? ['Cần cải thiện', 'warn'] : ['Yếu', 'bad'];
+  rows('tbl-rank', rk, [{ draw: (s, r, i) => s.append('span').attr('class', 'rank').text(i < 3 && rankAsc ? ['🥇', '🥈', '🥉'][i] : i + 1) }, txt('name'), txt(r => fmtNum(r.n), 'n'), errCell('err'), txt(r => fmtScore(r.per), 'n'), txt(r => fmtScore(r.avg), 'n'),
+    { draw: (s, r) => { const [l, c] = badge(r); s.append('span').attr('class', 'pill ' + c).text(l); } }]);
+  const sales = group(vs, 'Sale');
+  const podium = (id, list) => {
+    d3.select('#' + id).selectAll('li').data(list).join('li').each(function (r) { const li = d3.select(this).text(r.name + ' '); li.append('span').text('· ' + r.err + ' lỗi / ' + r.n + ' lượt · điểm TB ' + fmtScore(r.avg)); });
+    el(id).parentNode.querySelector('.empty').hidden = list.length > 0;
+  };
+  podium('top-best', sales.slice(0, 3));
+  podium('top-worst', sales.filter(r => r.err > 0).reverse().slice(0, 3));
+}
+dash.onData(draw);
+</script>
+
+</div>
+
+<script>
+(async function(){
+  var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');
+  function bao(h){ loi.hidden = false; loi.innerHTML = h; }
+  var s = (await sb.auth.getSession()).data.session;
+  if (!s) { bao('Bạn chưa đăng nhập. <a href="./">Mở app để đăng nhập</a> rồi quay lại trang này.'); return; }
+  var tv = await sb.from('thanh_vien').select('ho_ten,vai_tro').eq('email', s.user.email.toLowerCase()).maybeSingle();
+  if (tv.error || !tv.data) { bao('Email ' + s.user.email + ' chưa có trong danh sách thành viên của app.'); return; }
+  document.getElementById('bc-ai').textContent = tv.data.ho_ten || s.user.email;
+  var r = await sb.from('tai_lieu_noi_bo').select('du_lieu,luc').eq('khoa', 'audit_trung_bay_mt').maybeSingle();
+  if (r.error) { bao('Không tải được số audit: ' + r.error.message); return; }
+  if (!r.data) { bao(tv.data.vai_tro === 'khach' ? 'Trang Audit chỉ dành cho thành viên, tài khoản khách không xem được.' : 'Chưa có số audit trên hệ thống.'); return; }
+  var d = r.data.du_lieu || {};
+  document.getElementById('bc-nguon').textContent = d.den_ngay ? '· số audit đến ' + d.den_ngay : '';
+  window.__napAudit(d);
+})();
+</script>
+</body>
+</html>

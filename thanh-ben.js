@@ -18,7 +18,7 @@
   // Báo có bản mới: so bản trang trong bộ nhớ trình duyệt với bản trên máy chủ; khác nhau thì hiện thanh "Tải lại"
   (function () {
     var trang = location.pathname + location.search, ds = [trang];
-    if (!/bao-cao-mt\.html|lich-post-2027\.html/.test(location.pathname)) ds.push('bao-cao-mt.html?trong-app=1');   // app: kiểm cả trang báo cáo đang nhúng
+    if (!/bao-cao-mt\.html|lich-post-2027\.html|audit-mt\.html/.test(location.pathname)) ds.push('bao-cao-mt.html?trong-app=1');   // app: kiểm cả trang báo cáo đang nhúng
     var goc = {};
     function bam(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h + ':' + t.length; }
     function lay(u, kieu) { return fetch(u, { cache: kieu }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }); }
@@ -41,8 +41,8 @@
   })();
   var duong = location.pathname.split('/').pop() || 'index.html';
   var laKhachAnDanh = /[?&]khach=1/.test(location.search);   // vào bằng nút Khách: chỉ thấy Trang báo cáo
-  var TRANG = /bao-cao-mt\.html$/.test(duong) ? 'bao-cao' : /lich-post-2027\.html$/.test(duong) ? 'lich-2027' : 'app';
-  var MAC_DINH = { app: 'tong-quan', 'bao-cao': 'sell-in', 'lich-2027': '' };
+  var TRANG = /bao-cao-mt\.html$/.test(duong) ? 'bao-cao' : /lich-post-2027\.html$/.test(duong) ? 'lich-2027' : /audit-mt\.html$/.test(duong) ? 'audit' : 'app';
+  var MAC_DINH = { app: 'tong-quan', 'bao-cao': 'sell-in', 'lich-2027': '', audit: '' };
   var NHOM = [
     { ten: 'Trang làm việc', muc: [
       { ten: 'Tổng quan', trang: 'app', v: 'tong-quan', href: './#tong-quan', ic: 'nha' },
@@ -56,7 +56,8 @@
       { ten: 'Sell-out', trang: 'bao-cao', v: 'sell-out', href: 'bao-cao-mt.html#sell-out', ic: 'ra' },
       { ten: 'Sell-in & Sell-out', trang: 'bao-cao', v: 'so-sanh', href: 'bao-cao-mt.html#so-sanh', ic: 'vao' },
       { ten: 'Baseline bán trơn', trang: 'bao-cao', v: 'baseline', href: 'bao-cao-mt.html#baseline', ic: 'nen' },
-      { ten: 'Giá bán & TVP thu về', trang: 'bao-cao', v: 'gia', href: 'bao-cao-mt.html#gia', ic: 'gia' } ] },
+      { ten: 'Giá bán & TVP thu về', trang: 'bao-cao', v: 'gia', href: 'bao-cao-mt.html#gia', ic: 'gia' },
+      { ten: 'Audit trưng bày', trang: 'audit', v: '', href: 'audit-mt.html', ic: 'mau' } ] },
       // Bảng giá siêu thị (./#gia) đã ẩn: trùng nội dung với Giá bán & TVP thu về. Trang vẫn mở được bằng link ./#gia
     { ten: 'Thiết lập', muc: [
       { ten: 'Quy trình mẫu', trang: 'app', v: 'quy-trinh', href: './#quy-trinh', ic: 'mau' },
@@ -136,7 +137,7 @@
   function capNhat() {
     var v = location.hash.replace('#', '').split('/')[0] || MAC_DINH[TRANG];
     document.querySelectorAll('#thanhBen a.tb-muc').forEach(function (a) {
-      var dung = a.dataset.trang === TRANG && (TRANG === 'lich-2027' || a.dataset.muc === v);
+      var dung = a.dataset.trang === TRANG && (TRANG === 'lich-2027' || TRANG === 'audit' || a.dataset.muc === v);
       a.setAttribute('aria-current', dung ? 'page' : 'false');
     });
   }
