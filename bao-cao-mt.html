@@ -1790,6 +1790,7 @@ const vnd = (v) => (v == null ? '–' : vi(Math.round(v)) + 'đ');   // số ti�
 const soNum = (v, d = 0) => (v == null ? '–' : vi(v, d));
 const soKyLabel = (x) => {
   if (x.ky === 'kiem-ton') return `Kỳ kiểm tồn ${dmy(x.tu)} – ${dmy(x.den)}`;
+  if (x.ky === 'toan-bo') return `Toàn bộ thời gian ${dmy(x.tu)} – ${dmy(x.den)}`;
   const endM = new Date(Date.UTC(+x.den.slice(0, 4), +x.den.slice(5, 7), 0)).getUTCDate();
   const du = x.tu.slice(8) === '01' && Number(x.den.slice(8)) === endM;
   return `Tháng ${Number(x.tu.slice(5, 7))}/${x.tu.slice(0, 4)}` + (du ? '' : ` (${Number(x.tu.slice(8))}–${Number(x.den.slice(8))})`);
@@ -1826,7 +1827,7 @@ function drawSOChart(el, list, ht, br, kySel) {
   svg.append('g').selectAll('text').data(ticks).join('text').attr('x', left - 6).attr('y', (d) => yS(d)).attr('dy', '0.35em').attr('text-anchor', 'end').attr('fill', 'var(--color-fg-muted)').attr('font-size', 'var(--cds-font-size-caption)').text((d) => (d === 0 ? '0' : tien(d)));
   const tip = document.createElement('div'); tip.className = 'sv-tip'; tip.hidden = true; el.append(tip);
   for (const k of list) {
-    const dim = k.all.ky !== kySel; let y0 = 0;
+    const dim = kySel !== 'toan-bo' && k.all.ky !== kySel; let y0 = 0;
     BRANDS.forEach((b, i) => {
       if (br && b !== br) return;
       const r = k.brands[b]; const v = r ? r.ds_ngay : 0; if (!v) return;
@@ -1841,6 +1842,38 @@ function drawSOChart(el, list, ht, br, kySel) {
     svg.append('text').attr('x', x(k.all.ky) + x.bandwidth() / 2).attr('y', H - bottom + 16).attr('text-anchor', 'middle').attr('fill', dim ? 'var(--color-fg-muted)' : 'var(--color-fg)').attr('font-size', 'var(--cds-font-size-caption)').text(soShort(k.all));
   }
   svg.append('text').attr('x', left).attr('y', H - 4).attr('fill', 'var(--color-fg-muted)').attr('font-size', 'var(--cds-font-size-caption)').text('* = kỳ chưa đủ tháng');
+}
+
+/* Sell-out "Toàn bộ thời gian" của 1 hệ thống: cộng mọi kỳ tháng (kyTB). Bình quân 1 ngày = tổng (bình quân kỳ × số ngày kỳ) ÷ tổng số ngày;
+   tồn cuối = tồn của kỳ mới nhất; không so với kỳ trước. Bảng siêu thị, sản phẩm gom từ số gốc (so_rows), đi theo ô Khu vực. */
+function soToanBo(soKy, kyTB, ht, br) {
+  const ngay = kyTB.reduce((a, x) => a + (x.so_ngay || 0), 0) || 1, kyMoi = kyTB[kyTB.length - 1].ky, kySet = new Set(kyTB.map((x) => x.ky));
+  const dongKy = kyTB.map((x) => ({ k: x, b: soKy.find((y) => y.he_thong === ht && y.ky === x.ky && y.brand === br) })).filter((x) => x.b);
+  const goc = (dash.data('so_rows').data || []).filter((x) => x.he_thong === ht && kySet.has(x.ky) && (!soKv || x.khu_vuc === soKv));
+  const gocBr = goc.filter((x) => !br || x.brand === br);
+  const cong = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
+  const sl = cong(gocBr, (x) => x.sl), sl_ngay = cong(dongKy, (x) => x.b.sl_ngay * (x.k.so_ngay || 0)) / ngay;
+  const vaoDs = dongKy.filter((x) => x.b.vao != null), vao = vaoDs.length ? cong(vaoDs, (x) => x.b.vao) : null;
+  const moi = dongKy.find((x) => x.k.ky === kyMoi), ton = moi && moi.b.ton != null ? moi.b.ton : null;
+  const r = { ky: 'toan-bo', tu: kyTB[0].tu, den: kyTB[kyTB.length - 1].den, so_ngay: ngay, sl, sl_ngay, ds: cong(gocBr, (x) => x.ds), thieu_gia: gocBr.filter((x) => x.ds == null && x.sl > 0).length,
+    so_ch: new Set(gocBr.filter((x) => x.sl > 0).map((x) => x.cua_hang)).size, vao, vao_nguon: dongKy.length ? dongKy[dongKy.length - 1].b.vao_nguon : '', ban_vao: vao ? sl / vao : null,
+    ton, ngay_ton: ton != null && sl_ngay ? ton / sl_ngay : null, tang: null };
+  const key = { 'Wil': 'wil', 'Gungon': 'gungon', 'Guyumi': 'guyumi', 'Má Bảy': 'ma_bay' };
+  const gCh = new Map();
+  for (const x of goc) {
+    if (!gCh.has(x.cua_hang)) gCh.set(x.cua_hang, { he_thong: ht, ky: 'toan-bo', cua_hang: x.cua_hang, wil: 0, gungon: 0, guyumi: 0, ma_bay: 0, sl: 0, sl_ngay: 0, ds: 0, ton: null, tang: null });
+    const c = gCh.get(x.cua_hang); c.sl += x.sl || 0; if (key[x.brand]) c[key[x.brand]] += x.sl || 0; if (x.ds != null) c.ds += x.ds;
+    if (x.ky === kyMoi && x.ton != null) c.ton = (c.ton || 0) + x.ton;
+  }
+  const ch = [...gCh.values()].map((c) => ({ ...c, sl_ngay: c.sl / ngay }));
+  const gSp = new Map();
+  for (const x of gocBr) {
+    if (!gSp.has(x.san_pham)) gSp.set(x.san_pham, { he_thong: ht, ky: 'toan-bo', brand: x.brand, san_pham: x.san_pham, sl: 0, ds: 0, ton: null, chs: new Set(), het: null, tang: null });
+    const p = gSp.get(x.san_pham); p.sl += x.sl || 0; if (x.ds != null) p.ds += x.ds; if (x.sl > 0) p.chs.add(x.cua_hang);
+    if (x.ky === kyMoi && x.ton != null) { p.ton = (p.ton || 0) + x.ton; if (x.sl > 0 && x.ton === 0) p.het = (p.het || 0) + 1; else if (p.het == null) p.het = 0; }
+  }
+  const sp = [...gSp.values()].map(({ chs, ...p }) => { const sn = p.sl / ngay; return { ...p, sl_ngay: sn, so_ch: chs.size, ngay_ton: p.ton != null && sn ? p.ton / sn : null }; });
+  return { r, ch, sp };
 }
 
 let veSoTruoc = null;   // lần vẽ trước: giống hệt thì không vẽ lại (VD quay lại tab Sell-out)
@@ -1866,25 +1899,30 @@ function drawSO() {
   soEls.ht.replaceChildren(...hts.map((h) => new Option(h === 'Lotte Mart' ? 'Lotte' : h, h))); soEls.ht.value = hts.includes(htCu) ? htCu : hts[0];
   const ht = soEls.ht.value;
   const all = d.data.filter((x) => x.he_thong === ht && x.brand === '').sort((a, b) => a.tu.localeCompare(b.tu));
-  const kys = all.map((x) => x.ky); const ky = kys.includes(soKyChon) ? soKyChon : kys[kys.length - 1];
-  soEls.ky.replaceChildren(...all.slice().reverse().map((x) => new Option(soKyLabel(x), x.ky))); soEls.ky.value = ky; soEls.ky.disabled = kys.length < 2;
+  const kys = all.map((x) => x.ky);
+  const kyTB = all.filter((x) => x.ky !== 'kiem-ton');   // "Toàn bộ thời gian": cộng các kỳ tháng (không gộp kỳ đếm CTV vì trùng ngày)
+  const coTB = kyTB.length > 1;
+  const ky = soKyChon === 'toan-bo' && coTB ? 'toan-bo' : kys.includes(soKyChon) ? soKyChon : kys[kys.length - 1];
+  soEls.ky.replaceChildren(...(coTB ? [new Option(`Toàn bộ thời gian (${dmy(kyTB[0].tu)} – ${dmy(kyTB[kyTB.length - 1].den)}, ${kyTB.length} kỳ)`, 'toan-bo')] : []), ...all.slice().reverse().map((x) => new Option(soKyLabel(x), x.ky)));
+  soEls.ky.value = ky; soEls.ky.disabled = kys.length < 2;
   const brs = BRANDS.filter((b) => d.data.some((x) => x.he_thong === ht && x.brand === b)), brCu = soEls.br.value;
   soEls.br.replaceChildren(new Option('Tất cả', ''), ...brs.map((b) => new Option(b, b))); soEls.br.value = brs.includes(brCu) ? brCu : '';
   const br = soEls.br.value;
-  const r = d.data.find((x) => x.he_thong === ht && x.ky === ky && x.brand === br) || { sl: 0, sl_ngay: 0, ds: 0, thieu_gia: 0, so_ch: 0, so_ngay: 0, tu: all[0].tu, den: all[0].den, ky };
+  const tb = ky === 'toan-bo' ? soToanBo(d.data, kyTB, ht, br) : null;
+  const r = tb ? tb.r : d.data.find((x) => x.he_thong === ht && x.ky === ky && x.brand === br) || { sl: 0, sl_ngay: 0, ds: 0, thieu_gia: 0, so_ch: 0, so_ngay: 0, tu: all[0].tu, den: all[0].den, ky };
   const nm = ht === 'Lotte Mart' ? 'Lotte' : ht;
   document.getElementById('so-title').textContent = `Sell-out ${nm}${soKv ? ' · ' + soKv : ''}: bán ra tại siêu thị`;
   const vaoTach = !soKv || !['Co.op', 'Emart', 'WinMart'].includes(ht);   // sổ bán hàng TVP chỉ có tổng cả hệ thống, chưa tách được theo khu vực
   setText('so-sl', vi(r.sl));
   document.getElementById('so-sl-sub').textContent = `${soKyLabel(r)} · ${vi(r.so_ch)} siêu thị có bán`;
   setText('so-ngay', vi(r.sl_ngay, r.sl_ngay < 20 ? 1 : 0));
-  document.getElementById('so-ngay-sub').replaceChildren(...(r.tang == null ? [ky === 'kiem-ton' ? 'Mới có một kỳ đếm, chưa có kỳ trước' : 'Chưa có kỳ trước để so sánh'] : (() => { const s = document.createElement('span'); s.className = r.tang >= 0 ? 'sv-up' : 'sv-down'; s.textContent = sgn(r.tang); return [s, ' so với kỳ trước']; })()));
+  document.getElementById('so-ngay-sub').replaceChildren(...(r.tang == null ? [ky === 'toan-bo' ? 'Cộng mọi kỳ, không so với kỳ trước' : ky === 'kiem-ton' ? 'Mới có một kỳ đếm, chưa có kỳ trước' : 'Chưa có kỳ trước để so sánh'] : (() => { const s = document.createElement('span'); s.className = r.tang >= 0 ? 'sv-up' : 'sv-down'; s.textContent = sgn(r.tang); return [s, ' so với kỳ trước']; })()));
   setText('so-ds', !r.ds && r.thieu_gia ? 'Chưa có dữ liệu' : ty(r.ds));
   document.getElementById('so-ds-sub').textContent = (ht === 'Emart' ? 'Theo cột doanh số trong sheet Emart (giá sau khuyến mãi)' : ht === 'Co.op' ? 'Đúng số trong file Co.op (cột TTVon-TH)' : ht === 'WinMart' ? 'Sản lượng × giá sell-in TVP bán cho WinMart cùng tháng' : 'Sản lượng × giá sell-in TVP bán cho ' + (ht === 'Lotte Mart' ? 'Lotte' : ht) + ' cùng kỳ') + (r.thieu_gia ? (!r.ds ? '; chưa có số TVP giao cho hệ thống này để lấy giá' : `; ${vi(r.thieu_gia)} dòng chưa có giá nên chưa tính`) : '');
   setText('so-vao', !vaoTach ? '—' : r.vao == null ? 'Chưa có dữ liệu' : vi(r.vao));
   document.getElementById('so-vao-sub').textContent = !vaoTach ? 'Số TVP giao vào chưa tách được theo khu vực' : r.vao == null ? '' : `${r.vao_nguon === 'TVP giao vào' ? 'TVP giao vào (sổ bán hàng)' : 'Hàng nhập tại các siêu thị được đếm'} · bán ra ÷ hàng vào: ${r.ban_vao == null ? '–' : vi(r.ban_vao, 2)}${r.vao ? ' · ' + (r.vao >= r.sl ? `vào nhiều hơn bán ra ${vi(r.vao - r.sl)}` : `bán ra nhiều hơn vào ${vi(r.sl - r.vao)}`) : ''}`;
   setText('so-ton', r.ton == null ? 'Chưa có dữ liệu' : vi(r.ton));
-  document.getElementById('so-ton-sub').textContent = r.ton == null ? 'Hệ thống này chưa có số tồn' : `Bằng ${r.ngay_ton == null ? '–' : vi(r.ngay_ton, 1)} ngày bán (theo bình quân kỳ này)`;
+  document.getElementById('so-ton-sub').textContent = r.ton == null ? 'Hệ thống này chưa có số tồn' : ky === 'toan-bo' ? `Tồn cuối kỳ mới nhất, bằng ${r.ngay_ton == null ? '–' : vi(r.ngay_ton, 1)} ngày bán (theo bình quân toàn bộ thời gian)` : `Bằng ${r.ngay_ton == null ? '–' : vi(r.ngay_ton, 1)} ngày bán (theo bình quân kỳ này)`;
   const lede = document.getElementById('so-lede'); lede.replaceChildren();
   const b1 = document.createElement('b'); b1.textContent = vi(r.sl) + ' sản phẩm'; b1.dataset.source = 'so_ky';
   lede.append(`${soKyLabel(r)}, ${nm}${soKv ? ' khu vực ' + soKv : ''} bán ra `, b1, `${br ? ' ' + br : ''} tại ${vi(r.so_ch)} siêu thị, bình quân ${vi(r.sl_ngay, r.sl_ngay < 20 ? 1 : 0)} sản phẩm/ngày${r.tang == null ? '.' : ` (${sgn(r.tang)} so với kỳ trước).`}`);
@@ -1892,13 +1930,13 @@ function drawSO() {
   drawSOChart(document.getElementById('c-so'), list, ht, br, ky);
   if (dc.status === 'ok') {
     const q = document.getElementById('so-ch-q').value.trim().toLowerCase();
-    const rows = dc.data.filter((x) => x.he_thong === ht && x.ky === ky && (!q || x.cua_hang.toLowerCase().includes(q)));
+    const rows = (tb ? tb.ch : dc.data.filter((x) => x.he_thong === ht && x.ky === ky)).filter((x) => !q || x.cua_hang.toLowerCase().includes(q));
     fillTable('#t-so-ch', soSorted(rows, soSort.ch, 't-so-ch'), (x) => [x.he_thong, x.ky, x.cua_hang].map(enc).join(','),
       (x) => [[x.cua_hang, 'l'], [vi(x.wil)], [vi(x.gungon)], [vi(x.guyumi)], [vi(x.ma_bay)], [vi(x.sl)], [soNum(x.sl_ngay, 1)], [vnd(x.ds)], [x.ton == null ? 'Chưa có dữ liệu' : vi(x.ton)], soTang(x.tang)]);
   } else if (dc.status === 'error') document.querySelector('#t-so-ch tbody').replaceChildren();
   if (dp.status === 'ok') {
     const q = document.getElementById('so-sp-q').value.trim().toLowerCase();
-    const rows = dp.data.filter((x) => x.he_thong === ht && x.ky === ky && (!br || x.brand === br) && (!q || (x.san_pham + ' ' + x.brand).toLowerCase().includes(q)));
+    const rows = (tb ? tb.sp : dp.data.filter((x) => x.he_thong === ht && x.ky === ky)).filter((x) => (!br || x.brand === br) && (!q || (x.san_pham + ' ' + x.brand).toLowerCase().includes(q)));
     fillTable('#t-so-sp', soSorted(rows, soSort.sp, 't-so-sp'), (x) => [x.he_thong, x.ky, x.san_pham].map(enc).join(','),
       (x) => [[x.brand, 'l'], [x.san_pham, 'l'], [vi(x.sl)], [soNum(x.sl_ngay, 1)], [vnd(x.ds)], [vi(x.so_ch)], [x.ton == null ? 'Chưa có dữ liệu' : vi(x.ton)],
         [x.ngay_ton == null ? '–' : vi(x.ngay_ton, 1)], [x.het == null ? '–' : vi(x.het), x.het ? 'sv-down' : ''], soTang(x.tang)]);
