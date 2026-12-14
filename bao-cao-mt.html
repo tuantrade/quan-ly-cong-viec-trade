@@ -1135,9 +1135,8 @@ function dongBoLoc() {
 
 // ---------- Bảng SKU: lọc hệ thống, cửa hàng
 let skuRows = [], skuThang = null, namCN = '';
-// skuThang = 'ca-nam' với namCN = 'YYYY' (lũy kế 1 năm) hoặc namCN = '' (toàn bộ thời gian)
-const khopKy = (t) => skuThang === 'ca-nam' ? (!namCN || String(t).slice(0, 4) === namCN) : String(t).slice(0, 7) === skuThang;
-const kyLabel = () => skuThang === 'ca-nam' ? (namCN ? 'Cả năm ' + namCN + ' (lũy kế)' : 'Toàn bộ thời gian') : thangLabel(skuThang);
+const khopKy = (t) => skuThang === 'ca-nam' ? String(t).slice(0, 4) === namCN : String(t).slice(0, 7) === skuThang;
+const kyLabel = () => skuThang === 'ca-nam' ? 'Cả năm ' + namCN + ' (lũy kế)' : thangLabel(skuThang);
 const skuHt = document.getElementById('sku-ht'), skuCh = document.getElementById('sku-ch'), skuNote = document.getElementById('sku-ch-note');
 skuHt.addEventListener('change', () => { skuCh.value = ''; drawSku(); });
 skuCh.addEventListener('change', () => drawSku());
@@ -1149,7 +1148,7 @@ const tenCh = (s) => { let v = tenChNho.get(s); if (v === undefined) { v = tenCh
 const chiaThang = new WeakMap();
 const theoThang = (data, thangCua) => { let m = chiaThang.get(data); if (!m) { m = new Map(); for (const r of data) { const k = thangCua(r); let l = m.get(k); if (!l) m.set(k, (l = [])); l.push(r); } chiaThang.set(data, m); } return m; };
 const thangSi = (r) => r.thang, thangCh = (r) => String(r.ngay).slice(0, 7);
-const dongKy = (data, thangCua) => { const m = theoThang(data, thangCua); if (skuThang !== 'ca-nam') return m.get(skuThang) || []; const ra = []; for (const [k, l] of m) if (!namCN || k.slice(0, 4) === namCN) ra.push(...l); return ra; };
+const dongKy = (data, thangCua) => { const m = theoThang(data, thangCua); if (skuThang !== 'ca-nam') return m.get(skuThang) || []; const ra = []; for (const [k, l] of m) if (k.slice(0, 4) === namCN) ra.push(...l); return ra; };
 const dongThang = (data, thangCua, t) => theoThang(data, thangCua).get(t) || [];
 const thuanR = (r) => (Number(r.doanh_so) || 0) - (Number(r.chiet_khau) || 0) - (Number(r.tra_lai) || 0);
 function gomSku(rows, dvt) {
@@ -1378,7 +1377,7 @@ function drawSystems(el, rows, lab = 'he_thong', tot = 'thuan', unit = 'hệ th�
 }
 
 function drawMonths(el, rows, sel) {
-  const dam = (k) => k === sel || sel === '*' || (sel && sel.length === 4 && k.startsWith(sel));
+  const dam = (k) => k === sel || (sel && sel.length === 4 && k.startsWith(sel));
   el.replaceChildren(); el.classList.remove('dash-skeleton');
   const have = new Map(rows.map((r) => [r.thang, r]));
   const months = []; let [y, m] = rows[0].thang.split('-').map(Number); const last = rows[rows.length - 1].thang;
@@ -1490,13 +1489,11 @@ function veGhiChuNgay(el, mm) {
   box.querySelectorAll('[data-gc-xoa]').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Xóa ghi chú này?')) return; const r = await BC.sb.from('ghi_chu_bieu_do').delete().eq('id', b.dataset.gcXoa); if (r.error) alert(r.error.message); window.taiGhiChu(); }));
 }
 
-function veCaNam(Y) {   // Y = 'YYYY': lũy kế 1 năm; Y = '': toàn bộ thời gian có số
+function veCaNam(Y) {
   const si = dash.data('sellin'), dh = dash.data('don_hang'); if (si.status !== 'ok') return;
   const n = (x) => Number(x) || 0, th = (r) => n(r.doanh_so) - n(r.chiet_khau) - n(r.tra_lai);
-  const trongKy = (t) => !Y || String(t).slice(0, 4) === Y;
-  const rs = si.data.filter((r) => trongKy(r.thang) && hopLoc(r.he_thong));
-  const don = (dh.status === 'ok' ? dh.data : []).filter((d) => trongKy(d.thang) && hopLoc(d.he_thong));
-  if (!rs.length) return;
+  const rs = si.data.filter((r) => String(r.thang).slice(0, 4) === Y && hopLoc(r.he_thong));
+  const don = (dh.status === 'ok' ? dh.data : []).filter((d) => String(d.thang).slice(0, 4) === Y && hopLoc(d.he_thong));
   const sum = (a, f) => a.reduce((x, r) => x + f(r), 0), ngays = rs.map((r) => r.ngay).sort(), dau = ngays[0], cuoi = ngays[ngays.length - 1];
   const tong = sum(rs, th), ds = sum(rs, (r) => n(r.doanh_so)), tl = sum(rs, (r) => n(r.tra_lai)), ck = sum(rs, (r) => n(r.chiet_khau));
   const soThang = new Set(rs.map((r) => r.thang)).size;
@@ -1521,7 +1518,7 @@ function veCaNam(Y) {   // Y = 'YYYY': lũy kế 1 năm; Y = '': toàn bộ th�
   document.querySelector('#t-brand tbody').replaceChildren(...bRows.map((x, i) => { const t = document.createElement('tr'); const td0 = document.createElement('td'); td0.className = 'l'; const sw = document.createElement('span'); sw.className = 'sv-sw'; sw.style.background = dash.colors[i]; td0.append(sw, x.brand);
     t.append(td0, o(tr(x.thuan)), o(pct(tong ? x.thuan / tong : null)), o('–'), o(vi(x.so_he_thong)), o(vi(x.so_sku))); return t; }));
   // theo ngày: không hợp khi xem cả năm
-  const elN = document.getElementById('c-ngay'); elN.classList.remove('dash-skeleton'); elN.innerHTML = `<p class="sv-note" style="padding:24px 0;text-align:center">Đang xem ${Y ? 'lũy kế cả năm' : 'toàn bộ thời gian'}. Chọn một tháng ở ô Tháng để xem theo ngày.</p>`;
+  const elN = document.getElementById('c-ngay'); elN.classList.remove('dash-skeleton'); elN.innerHTML = '<p class="sv-note" style="padding:24px 0;text-align:center">Đang xem lũy kế cả năm. Chọn một tháng ở ô Tháng để xem theo ngày.</p>';
   { const gh = document.getElementById('gc-hop'); if (gh) gh.hidden = true; }
   // SKU, cửa hàng: lũy kế cả năm
   skuThang = 'ca-nam'; namCN = Y; skuRows = gomSku(rs, new Map(rs.map((r) => [r.ma_hang, r.dvt]))); drawSku();
@@ -1544,12 +1541,10 @@ function drawSellIn() {
     return drawRest();
   }
   const months = tq.data.map((r) => r.thang);
-  let m = dash.params().thang; const caNam = m === 'ca-nam', toanBo = m === 'toan-bo';
+  let m = dash.params().thang; const caNam = m === 'ca-nam';
   if (!months.includes(m)) m = months[months.length - 1];
-  const tbNhan = 'Toàn bộ thời gian (' + thangLabel(months[0]).replace('Tháng ', 'T') + ' – ' + thangLabel(months[months.length - 1]).replace('Tháng ', 'T') + ')';
-  sel.replaceChildren(new Option(tbNhan, 'toan-bo'), new Option('Cả năm ' + m.slice(0, 4) + ' (lũy kế từ đầu năm)', 'ca-nam'), ...months.slice().reverse().map((x) => new Option(thangLabel(x), x)));
-  sel.value = toanBo ? 'toan-bo' : caNam ? 'ca-nam' : m;
-  if (toanBo) { drawMonths(document.getElementById('c-thang'), tq.data, '*'); return veCaNam(''); }
+  sel.replaceChildren(new Option('Cả năm ' + m.slice(0, 4) + ' (lũy kế từ đầu năm)', 'ca-nam'), ...months.slice().reverse().map((x) => new Option(thangLabel(x), x)));
+  sel.value = caNam ? 'ca-nam' : m;
   if (caNam) { drawMonths(document.getElementById('c-thang'), tq.data, m.slice(0, 4)); return veCaNam(m.slice(0, 4)); }
   { const gh = document.getElementById('gc-hop'); if (gh) gh.hidden = false; }
   const r = tq.data.find((x) => x.thang === m);
