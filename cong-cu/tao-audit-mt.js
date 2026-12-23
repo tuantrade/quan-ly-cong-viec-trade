@@ -33,6 +33,7 @@ if (/var RAW =|<script[^>]+src=/i.test(than)) throw new Error('Phần thân còn
 const BO_MAY = `<script>
 /* ===== Lớp thay cho bộ máy dashboard: số audit lấy từ Supabase (tai_lieu_noi_bo, khóa audit_trung_bay_mt) ===== */
 (function(){
+  window.__hashDau = location.hash;   // trang đổi hash lúc mở, giữ lại để mở đúng tab
   var src = {}, calcs = {}, cache = {}, subs = [], san = false;
   function get(id){
     if (src[id]) return src[id];
@@ -43,6 +44,7 @@ const BO_MAY = `<script>
   }
   window.dash = {
     calc: function(id, o){ calcs[id] = o; },
+    tinh: function(id, vao){ return calcs[id].fn.apply(null, vao); },   // chấm thử với bộ số đưa vào (phiếu đang điền)
     loader: function(){},
     data: function(id){ if (!san) return { status:'loading', data:[] }; var d = get(id); return d ? {status:'ok', data:d, message:'', refreshing:false, truncated:false, meta:null} : {status:'missing', data:[]}; },
     onData: function(fn){ subs.push(fn); if (san) fn(); },
@@ -50,11 +52,12 @@ const BO_MAY = `<script>
     params: function(){ return {}; }, setParams: function(){}, resetParams: function(){}, refresh: function(){},
     colors: ['#1e8a4c','#d99a2b','#b93a2f','#2f6fb3']
   };
-  window.__napAudit = function(RAW){
+  window.__napAudit = function(RAW, them){
     src = {}; cache = {};
     ['visits','findings','stores','assortment'].forEach(function(k){
       var rows = d3.csvParse(String(RAW[k] || '').replace(/^\\ufeff/, ''));
       var cols = rows.columns; rows = rows.map(function(r){ var o = {}; cols.forEach(function(c){ o[c] = r[c] === '' ? null : r[c]; }); return o; });
+      if (them && them[k]) rows = rows.concat(them[k]);   // lượt điền trên web
       src[k] = rows; src[k].columns = cols;
     });
     san = true; subs.forEach(function(f){ f(); });
@@ -63,7 +66,8 @@ const BO_MAY = `<script>
 })();
 </script>`;
 
-const NAP = `<script>
+const NAP = `<script src="audit-dien-phieu.js"></script>
+<script>
 (async function(){
   var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');
   function bao(h){ loi.hidden = false; loi.innerHTML = h; }
@@ -77,7 +81,7 @@ const NAP = `<script>
   if (!r.data) { bao(tv.data.vai_tro === 'khach' ? 'Trang Audit chỉ dành cho thành viên, tài khoản khách không xem được.' : 'Chưa có số audit trên hệ thống.'); return; }
   var d = r.data.du_lieu || {};
   document.getElementById('bc-nguon').textContent = d.den_ngay ? '· số audit đến ' + d.den_ngay : '';
-  window.__napAudit(d);
+  window.__moDienAudit(sb, tv.data.ho_ten || s.user.email, d);
 })();
 </script>`;
 
