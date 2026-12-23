@@ -1342,6 +1342,11 @@ create policy "thanh_vien_xem" on public.tai_lieu_noi_bo for select to authentic
 create policy "quan_ly_them" on public.tai_lieu_noi_bo for insert to authenticated with check (public.la_quan_ly());
 create policy "quan_ly_sua" on public.tai_lieu_noi_bo for update to authenticated using (public.la_quan_ly()) with check (public.la_quan_ly());
 create policy "quan_ly_xoa" on public.tai_lieu_noi_bo for delete to authenticated using (public.la_quan_ly());
+-- Phiếu audit trưng bày điền trên web (khóa "audit_tb:..."): thành viên thêm và sửa được; xóa vẫn chỉ quản lý
+drop policy if exists "thanh_vien_them_audit" on public.tai_lieu_noi_bo;
+drop policy if exists "thanh_vien_sua_audit" on public.tai_lieu_noi_bo;
+create policy "thanh_vien_them_audit" on public.tai_lieu_noi_bo for insert to authenticated with check (public.la_thanh_vien() and starts_with(khoa, 'audit_tb:'));
+create policy "thanh_vien_sua_audit" on public.tai_lieu_noi_bo for update to authenticated using (public.la_thanh_vien() and starts_with(khoa, 'audit_tb:')) with check (public.la_thanh_vien() and starts_with(khoa, 'audit_tb:'));
 
 -- =====================================================================
 -- TĂNG TỐC TẢI SỐ VÀ ĐỐI CHIẾU KHI NẠP (01/12/2026)
