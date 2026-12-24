@@ -6,11 +6,29 @@
 (function () {
   // Giao diện sáng / tối người dùng đã chọn (nút ở đầu app), áp cho mọi trang
   try { var cdm = localStorage.getItem('cheDoMau'); if (cdm) document.documentElement.dataset.theme = cdm; } catch (e) {}
+  // Dùng chung cho các trang báo cáo: thanh cuộn, ô chọn theo nền tối; mở trang luôn ở đầu trang (không nhảy tới phần có mã trùng địa chỉ); trang Audit có nền tối
+  var chung = document.createElement('style');
+  chung.textContent = [
+    ':root[data-theme="dark"]{color-scheme:dark}',
+    '.sv-page,.au .page{scroll-margin-top:400vh}',
+    '.sv-tablewrap,.au .scroll{scrollbar-width:thin}',
+    ':root[data-theme="dark"] #dash-root{color:#e6ece8}',
+    ':root[data-theme="dark"] #dash-root .au{--au-bg:#121815;--au-card:#1a221e;--au-line:#2c3732;--au-line-soft:#26302b;--au-fg:#e6ece8;--au-muted:#9aa8a0;--au-green:#2f8f58;--au-green-dark:#7fcaa1;--au-green-soft:#1f3529;--au-amber:#e2b04f;--au-amber-soft:#352b17;--au-red:#f08a72;--au-red-soft:#3a201a}',
+    ':root:has(#dash-root){--font-anthropic-serif:"Noto Serif",Georgia,serif}',
+    ':root[data-theme="dark"]:has(#dash-root){color-scheme:dark;--color-panel:#1a221e;--color-fg:#e6ece8;--color-fg-muted:#9aa8a0;--color-border-line:#2c3732;--accent:#6dbb92;--accent-soft:#1f3529;background:#121815}',
+    ':root[data-theme="dark"] body:has(#dash-root){background:#121815;color:#e6ece8}',
+    ':root[data-theme="dark"] .au .filters select,:root[data-theme="dark"] .au .filters input,:root[data-theme="dark"] .au .btn:not(.on),:root[data-theme="dark"] .au .dp-o input,:root[data-theme="dark"] .au .dp-o select,:root[data-theme="dark"] .au .dp-o textarea,:root[data-theme="dark"] .au .dp-nut.phu,:root[data-theme="dark"] .au .dp-chon label,:root[data-theme="dark"] .au .dp-ma select{background:#202a25}',
+    ':root[data-theme="dark"] .au .dp-chon label:has(input:checked){background:var(--au-green-soft)}:root[data-theme="dark"] .au .dp-chon label.xau:has(input:checked){background:var(--au-red-soft)}',
+    ':root[data-theme="dark"] .au .dp-diem{background:#1a221e}',
+    ':root[data-theme="dark"] body:has(#dash-root) .bc-top,:root[data-theme="dark"] body:has(#dash-root) .bc-thong-bao{background:#1a221e;border-color:#2c3732}:root[data-theme="dark"] body:has(#dash-root) .bc-top .nho{color:#9aa8a0}',
+    '@media (max-width:640px){body:has(#dash-root) #bc-ai{display:none}body:has(#dash-root) .bc-top b{white-space:nowrap}body:has(#dash-root) .bc-top>div:first-child{flex-wrap:wrap;row-gap:0}.au .tiles{grid-template-columns:1fr 1fr!important;gap:10px!important}#dash-root{padding:10px!important}#dash-root .au{padding:4px!important}.au .tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.au .tabs button{white-space:nowrap;min-height:40px}.au .head h1{font-size:19px!important}.au .filters label{flex:1 1 42%}.au .filters select,.au .filters input{width:100%;min-width:0}.au .filters label:has(.range){flex-basis:100%}}'
+  ].join('\n');
+  document.head.appendChild(chung);
   // Trang báo cáo đang mở trong khung của app: không vẽ thanh riêng, ẩn hàng tab và đầu trang trùng với app
   var trongApp = false; try { trongApp = window.self !== window.top; } catch (e) { trongApp = true; }
   if (trongApp) {
     var s0 = document.createElement('style');
-    s0.textContent = '.sv-tabs{display:none!important}.bc-top img,.bc-top a[href="./#tong-quan"],#bc-ai{display:none!important}.bc-top{border:0!important;background:transparent!important;padding:2px 4px!important}';
+    s0.textContent = '.sv-tabs{display:none!important}.bc-top>div:first-child{font-size:0}.bc-top>div:first-child>*:not(#bc-nguon){display:none!important}#bc-nguon{font-size:12px}#bc-ai{display:none!important}.bc-top{border:0!important;background:transparent!important;padding:2px 4px!important}';
     document.head.appendChild(s0);
     document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="./"]'); if (a) { e.preventDefault(); window.top.location.href = a.href; } });   // link về app: mở ở cửa sổ ngoài
     return;
@@ -57,7 +75,7 @@
       { ten: 'Sell-in & Sell-out', trang: 'bao-cao', v: 'so-sanh', href: 'bao-cao-mt.html#so-sanh', ic: 'vao' },
       { ten: 'Baseline bán trơn', trang: 'bao-cao', v: 'baseline', href: 'bao-cao-mt.html#baseline', ic: 'nen' },
       { ten: 'Giá bán & TVP thu về', trang: 'bao-cao', v: 'gia', href: 'bao-cao-mt.html#gia', ic: 'gia' },
-      { ten: 'Audit trưng bày', trang: 'audit', v: '', href: 'audit-mt.html', ic: 'mau' } ] },
+      { ten: 'Audit trưng bày', trang: 'audit', v: '', href: 'audit-mt.html', ic: 'kiem' } ] },
       // Bảng giá siêu thị (./#gia) đã ẩn: trùng nội dung với Giá bán & TVP thu về. Trang vẫn mở được bằng link ./#gia
     { ten: 'Thiết lập', muc: [
       { ten: 'Quy trình mẫu', trang: 'app', v: 'quy-trinh', href: './#quy-trinh', ic: 'mau' },
@@ -75,12 +93,13 @@
     nen: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     gia: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     mau: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    kiem: '<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4"/><path d="M8.500 14l2.500 2.500 4.500-5"/>',
     nguoi: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/>'
   };
   function icon(k) { return IC[k] ? '<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>' : ''; }
 
   var css = [
-    '#thanhBen{position:fixed;top:0;left:0;bottom:0;width:212px;z-index:30;display:none;flex-direction:column;gap:2px;overflow-y:auto;',
+    '#thanhBen{position:fixed;top:0;left:0;bottom:0;width:228px;z-index:30;display:none;flex-direction:column;gap:2px;overflow-y:auto;',
     '  padding:14px 10px 20px;box-sizing:border-box;background:var(--surface,var(--color-panel,#fff));border-right:1px solid var(--line,var(--color-border-line,#dde3dc));',
     '  font-family:inherit;font-size:14px}',
     'body.co-thanh-ben #thanhBen{display:flex}',
@@ -98,8 +117,8 @@
     '  border:1px solid var(--line,var(--color-border-line,#dde3dc));background:var(--surface,var(--color-panel,#fff));color:var(--ink,var(--color-fg,#1c2621))}',
     '#tbNen{display:none;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.35)}',
     '@media (min-width:900px){',
-    '  body.co-thanh-ben{padding-left:212px}',
-    '  body.co-thanh-ben .long-den.trai{left:222px}',
+    '  body.co-thanh-ben{padding-left:228px}',
+    '  body.co-thanh-ben .long-den.trai{left:238px}',
     '}',
     '@media (max-width:899px){',
     '  body.co-thanh-ben #thanhBen{transform:translateX(-100%);transition:transform .2s ease;box-shadow:0 0 24px rgba(0,0,0,.2)}',
@@ -112,7 +131,10 @@
     '@media (prefers-reduced-motion:reduce){ #thanhBen{transition:none!important} }',
     /* Trang báo cáo: thanh bên thay cho hàng tab và link "Về app" */
     'body.co-thanh-ben .sv-tabs{display:none}',
-    'body.co-thanh-ben .bc-top a[href="./#tong-quan"]{display:none}'
+    '@media (min-width:900px){body.co-thanh-ben .bc-top img{display:none}}',
+    'body.co-thanh-ben .bc-top>div:first-child{font-size:0}body.co-thanh-ben .bc-top>div:first-child>*{font-size:14px}body.co-thanh-ben .bc-top b{font:700 17px/1.3 "Noto Serif",Georgia,serif}body.co-thanh-ben .bc-top .nho{font-size:12px!important}',
+    'body.co-thanh-ben .bc-top a[href="./#tong-quan"]{display:none}',
+    '#thanhBen .tb-so{margin-left:auto;font-size:11px;font-weight:700;min-width:20px;text-align:center;padding:1px 6px;border-radius:999px;background:var(--bad-soft,#fbe5df);color:var(--bad,#b9381f)}'
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -151,5 +173,8 @@
   window.addEventListener('hashchange', capNhat);
   if (TRANG !== 'app') document.body.classList.add('co-thanh-ben');   // app bật thanh sau khi đăng nhập
   capNhat();
-  window.thanhBen = { capNhat: capNhat, hien: function (co) { document.body.classList.toggle('co-thanh-ben', !!co); if (!co) dong(); } };
+  window.thanhBen = { capNhat: capNhat, so: function (muc, n) {   // số việc cần chú ý cạnh tên mục
+      var a = document.querySelector('#thanhBen a[data-muc="' + muc + '"]'); if (!a) return; var s = a.querySelector('.tb-so');
+      if (!n) { if (s) s.remove(); return; } if (!s) { s = document.createElement('span'); s.className = 'tb-so'; a.appendChild(s); } s.textContent = n; s.title = n + ' việc của bạn cần làm ngay'; },
+    hien: function (co) { document.body.classList.toggle('co-thanh-ben', !!co); if (!co) dong(); } };
 })();
