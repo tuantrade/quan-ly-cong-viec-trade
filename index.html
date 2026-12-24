@@ -1310,7 +1310,7 @@ function renderOverview(){
   const soon=steps.filter(x=>isOpen(x.s)&&x.s.han>=t&&x.s.han<=in7);
   const khach=laKhach(), tab=khach&&tqTab==='toi'?'ctkm':tqTab;
   const canLam=khach?0:viecCanLam(me()?.ho_ten).length, soCb=canhBao.filter(r=>r.thay_doi!=null && +r.thay_doi<=CB_GIAM && +r.truoc>=(r.loai==='sell_in'?CB_SI_TOI_THIEU:CB_SO_TOI_THIEU)).length;
-  const nutTab=(k,ten,so,nhan)=>`<button type="button" role="tab" id="tq-${k}" aria-selected="${tab===k}" data-tq="${k}">${ten}${so?`<span class="tq-so" title="${so} ${nhan}">${so}</span>`:''}</button>`;
+  const nutTab=(k,ten,so,nhan)=>`<button type="button" role="tab" id="tq-${k}" aria-selected="${tab===k}" data-tq="${k}"><span>${ten}</span>${so?`<span class="tq-so" title="${so} ${nhan}">${so}</span>`:''}</button>`;
   const thanhTab=`<div class="tq-tab" role="tablist" aria-label="Phần của trang Tổng quan">${khach?'':nutTab('toi','Việc của tôi',canLam,'việc cần làm ngay')}${nutTab('ctkm','CTKM<span class="an-dt"> và cảnh báo</span>',soCb,'chỗ sụt giảm từ 20%')}${nutTab('nhom','Tiến độ<span class="an-dt"> cả</span> nhóm',late.length,'bước trễ hạn')}</div>`;
   const boc=noi=>innerWidth<700?thanhTab+noi+renderKpi()+renderNgaySo():renderKpi()+renderNgaySo()+thanhTab+noi;
   if(tab==='toi') return boc(renderToi());
