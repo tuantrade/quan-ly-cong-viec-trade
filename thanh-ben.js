@@ -17,7 +17,7 @@
     ':root:has(#dash-root){--font-anthropic-serif:"Noto Serif",Georgia,serif}',
     ':root[data-theme="dark"]:has(#dash-root){color-scheme:dark;--color-panel:#1a221e;--color-fg:#e6ece8;--color-fg-muted:#9aa8a0;--color-border-line:#2c3732;--accent:#6dbb92;--accent-soft:#1f3529;background:#121815}',
     ':root[data-theme="dark"] body:has(#dash-root){background:#121815;color:#e6ece8}',
-    ':root[data-theme="dark"] .au .filters select,:root[data-theme="dark"] .au .filters input,:root[data-theme="dark"] .au .btn:not(.on),:root[data-theme="dark"] .au .dp-o input,:root[data-theme="dark"] .au .dp-o select,:root[data-theme="dark"] .au .dp-o textarea,:root[data-theme="dark"] .au .dp-nut.phu,:root[data-theme="dark"] .au .dp-chon label,:root[data-theme="dark"] .au .dp-ma select{background:#202a25}',
+    ':root[data-theme="dark"] .au .filters select,:root[data-theme="dark"] .au .filters input,:root[data-theme="dark"] .au .btn:not(.on),:root[data-theme="dark"] .au .dp-o input,:root[data-theme="dark"] .au .dp-o select,:root[data-theme="dark"] .au .dp-o textarea,:root[data-theme="dark"] .au .dp-tin-o,:root[data-theme="dark"] .au .dp-nut.phu,:root[data-theme="dark"] .au .dp-chon label,:root[data-theme="dark"] .au .dp-ma select{background:#202a25}',
     ':root[data-theme="dark"] .au .dp-chon label:has(input:checked){background:var(--au-green-soft)}:root[data-theme="dark"] .au .dp-chon label.xau:has(input:checked){background:var(--au-red-soft)}',
     ':root[data-theme="dark"] .au .dp-diem{background:#1a221e}',
     ':root[data-theme="dark"] body:has(#dash-root) .bc-top,:root[data-theme="dark"] body:has(#dash-root) .bc-thong-bao{background:#1a221e;border-color:#2c3732}:root[data-theme="dark"] body:has(#dash-root) .bc-top .nho{color:#9aa8a0}',
