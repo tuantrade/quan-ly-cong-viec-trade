@@ -240,9 +240,21 @@
   }
 
   // ---------- Gõ như nhắn Zalo: đọc tin (audit-doc-tin.js) rồi điền thẳng vào phiếu ----------
+  function htmlLuc() {   // thời gian audit: phiếu mới đặt trên ô gõ tin, phiếu sửa đặt cạnh siêu thị
+    return '<label class="dp-o">Ngày đi audit<input type="date" data-p="ngay" max="' + homNay() + '" value="' + esc(phieu.ngay) + '"></label>' +
+      '<label class="dp-o">Buổi<select data-p="khung_gio">' + Object.keys(GIO).map(function (k) { return '<option value="' + k + '"' + (k === phieu.khung_gio ? ' selected' : '') + '>' + GIO[k] + '</option>'; }).join('') + '</select></label>';
+  }
+  function luiNgay(n) { var d = new Date(homNay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); }
+  function khopLuc() {   // tin ghi ngày, giờ hoặc bấm nút nhanh: đưa lên ô thời gian
+    if (!phieu) return;
+    document.querySelectorAll('#dp-nhanh [data-p="ngay"], #dp-nhanh [data-p="khung_gio"]').forEach(function (o) { var v = phieu[o.dataset.p]; if (o.value !== v && !(o === document.activeElement && !v)) o.value = v; });
+    document.querySelectorAll('[data-dp="ngay-nhanh"]').forEach(function (n) { var co = n.dataset.v === phieu.ngay; n.classList.toggle('on', co); n.setAttribute('aria-pressed', co); });
+  }
+  function doiNgay() { if (phieu.tin) apTin(); else if (phieu.store) { dienKm(); vePhieu(); } else khopLuc(); }
   function veNhanh() {
     var h = document.getElementById('dp-nhanh');
-    h.innerHTML = !phieu || phieu.id ? '' : '<div class="card"><h2><label for="dp-tin">Gõ như nhắn Zalo</label></h2><p class="note" style="margin-bottom:0">Gõ hoặc dán tin, phiếu tự điền và chấm điểm ngay. Phần nào không nhắc tới thì tính là Đạt.</p>' +
+    h.innerHTML = !phieu || phieu.id ? '' : '<div class="card"><h2>Thời gian audit</h2><p class="note" style="margin-bottom:0">Đi về mới điền thì chọn lại ngày và buổi đã đi.</p><div class="dp-goi">' + ['Hôm nay', 'Hôm qua', 'Hôm kia'].map(function (x, i) { return '<button type="button" class="btn" data-dp="ngay-nhanh" data-v="' + luiNgay(i) + '">' + x + '</button>'; }).join('') + '</div><div class="dp-hang">' + htmlLuc() + '</div>' +
+      '<h2 style="margin-top:18px"><label for="dp-tin">Nội dung, gõ như nhắn Zalo</label></h2><p class="note" style="margin-bottom:0">Gõ hoặc dán tin, phiếu tự điền và chấm điểm ngay. Phần nào không nhắc tới thì tính là Đạt.</p>' +
       '<textarea id="dp-tin" class="dp-tin-o" rows="3" placeholder="VD: Co.op Cống Quỳnh hết trà dâu, thiếu bảng giá trà gừng">' + esc(phieu.tin) + '</textarea><div class="dp-hieu" id="dp-hieu" aria-live="polite"></div></div>';
   }
   function apTin() {
@@ -384,8 +396,7 @@
     }
     h.innerHTML = '<div class="card"><h2>' + (phieu.id ? 'Sửa phiếu audit' : 'Phiếu chi tiết') + '</h2>' + (phieu.id && phieu.tin ? '<p class="note">Tin đã gõ: ' + esc(phieu.tin) + '</p>' : '') + '<fieldset class="dp-chon"><legend>Hệ thống</legend>' + Object.keys(hts).sort().map(function (k) { return '<label><input type="radio" name="dp-ht" data-dp-ht value="' + esc(k) + '"' + (k === phieu.ht ? ' checked' : '') + '>' + esc(k) + ' (' + hts[k].length + ')</label>'; }).join('') + '</fieldset><div class="dp-hang">' +
       '<label class="dp-o">Siêu thị<select data-p="store"' + (phieu.ht ? '' : ' disabled') + '><option value="">' + (phieu.ht ? 'Chọn siêu thị ' + esc(phieu.ht) : 'Chọn hệ thống trước') + '</option>' + nhomCua(hts[phieu.ht] || []).map(function (n) { return '<optgroup label="' + esc(n[0]) + '">' + n[1].map(function (s) { return '<option value="' + esc(s) + '"' + (s === phieu.store ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></label>' +
-      '<label class="dp-o">Ngày đi<input type="date" data-p="ngay" max="' + homNay() + '" value="' + esc(phieu.ngay) + '"></label>' +
-      '<label class="dp-o">Khung giờ<select data-p="khung_gio">' + Object.keys(GIO).map(function (k) { return '<option value="' + k + '"' + (k === phieu.khung_gio ? ' selected' : '') + '>' + GIO[k] + '</option>'; }).join('') + '</select></label>' +
+      (phieu.id ? htmlLuc() : '') +
       '<label class="dp-o">Người audit<input data-p="nguoi" value="' + esc(phieu.nguoi) + '"></label></div>' +
       (phieu.ten_lich ? '<p class="note">Theo lịch trong app: ' + esc(phieu.ten_lich) + (phieu.store ? '' : '. Chưa khớp được tên, hãy chọn siêu thị.') + '</p>' : '') + than +
       '<div class="dp-diem"><span id="dp-diem" aria-live="polite"></span><span class="cuoi"><button type="button" class="dp-nut phu" data-dp="dong">Đóng</button><button type="button" class="dp-nut" data-dp="luu">Lưu phiếu audit</button></span></div></div>';
@@ -402,6 +413,7 @@
   }
   function veDiem() {
     var h = document.getElementById('dp-diem'); if (!h) return;
+    khopLuc();
     if (!phieu.store) { h.textContent = 'Chọn siêu thị để bắt đầu chấm.'; veHieu(null); return; }
     var co = phieu.co_km === 'co';
     document.querySelectorAll('.dp-ds').forEach(function (d) { d.hidden = phieu.muc[d.dataset.ds] !== 'loi'; });
@@ -482,6 +494,7 @@
     if (v === 'loc-loi') { locHt = n.dataset.v; veMo(); return; }
     if (v === 'mo-loi') return void moConLoi(n.dataset.id);
     if (v === 'chon-cua') { phieu.store = n.dataset.v; phieu.loi = []; phieu.muc = {}; phieu.tay = {}; apTin(); return; }
+    if (v === 'ngay-nhanh') { phieu.ngay = n.dataset.v; phieu.doi = true; doiNgay(); return; }
     if (v === 'chon-km') {
       var kmv = kmCua(phieu.store, phieu.ngay), loai = phieu.hieu.chonKm, co = function (s) { return loiMuc('km').find(function (l) { return l.sku === s; }); };
       (n.dataset.v ? [n.dataset.v] : kmv.sp.map(function (x) { return x.sku; })).forEach(function (s) { var l = co(s); if (l && n.dataset.v) phieu.loi = phieu.loi.filter(function (x) { return x !== l; }); else if (!l) phieu.loi.push({ tc: MUC.km.tc, loai: loai, sku: s, xong: false, chonKm: true }); });
@@ -509,7 +522,7 @@
       phieu.ht = t.value; phieu.store = ''; phieu.loi = []; phieu.muc = {}; phieu.co_km = ''; phieu.n_ctkm = ''; phieu.tay = {}; phieu.bo = {}; phieu.doi = true; vePhieu();
       var oCua = document.querySelector('[data-p="store"]'); if (oCua) oCua.focus(); return;
     }
-    if (d.p === 'ngay' && phieu.store && !phieu.id) { if (phieu.tin) apTin(); else { dienKm(); vePhieu(); } return; }   // CTKM và danh mục theo ngày đi
+    if (d.p === 'ngay' && !phieu.id) { doiNgay(); return; }   // CTKM và danh mục theo ngày đi
     if (d.p === 'ngay' && phieu.store && skuCua(phieu.store, phieu.ngay).tu !== skHt.tu) { if (phieu.tin && !phieu.id) apTin(); else vePhieu(); return; }   // sang ngày dùng bản danh mục khác
     if (d.p === 'store') {
       if (phieu.loi.length && !confirm('Đổi siêu thị sẽ bỏ các lỗi đã đánh dấu. Tiếp tục?')) { t.value = phieu.store; return; }
