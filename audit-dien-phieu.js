@@ -355,6 +355,7 @@
     luot = luot.filter(function (x) { return x.id !== id; }); if (phieu && phieu.id === id) { phieu = null; vePhieu(); }
     nap(); bao('Đã xóa lượt audit ' + p.store + '.', true);
   }
+  function moLich(l) { var g = Number(String(l.gio).slice(0, 2)); moPhieu({ store: l.store, ngay: l.ngay && l.ngay <= homNay() ? l.ngay : homNay(), nguoi: l.nguoi || toi, khung_gio: l.gio ? (g < 13 ? 'Sáng' : g < 17 ? 'Chiều' : 'Tối') : 'Sáng', buoc_id: l.id, ten_lich: l.ch }); }
   var henTin = 0;
   var boDo = function () { return !phieu || !phieu.doi || confirm('Phiếu đang điền chưa lưu. Bỏ phiếu này?'); };
 
@@ -370,7 +371,7 @@
     if (v === 'moi') moPhieu();
     if (v === 'them') moPhieu({ store: n.dataset.store });
     if (v === 'sua') moPhieu(luot.find(function (x) { return x.id === n.dataset.id; }));
-    if (v === 'lich') { var l = lich.find(function (x) { return x.id === n.dataset.id; }), g = Number(String(l.gio).slice(0, 2)); moPhieu({ store: l.store, ngay: l.ngay, nguoi: l.nguoi || toi, khung_gio: l.gio ? (g < 13 ? 'Sáng' : g < 17 ? 'Chiều' : 'Tối') : 'Sáng', buoc_id: l.id, ten_lich: l.ch }); }
+    if (v === 'lich') moLich(lich.find(function (x) { return x.id === n.dataset.id; }));
   });
   goc.addEventListener('input', function (e) {
     if (e.target.id === 'dp-tin' && phieu) { phieu.tin = e.target.value; phieu.doi = true; clearTimeout(henTin); henTin = setTimeout(function () { if (phieu) apTin(); }, 250); return; }
@@ -416,16 +417,20 @@
     var b = await sb.from('buoc_cong_viec').select('id,ten,han,trang_thai,nguoi_lam').ilike('ten', 'audit:%').limit(1000), f = await sb.from('phieu_audit').select('buoc_id,ngay,cua_hang,nguoi').limit(1000);
     if (b.error) throw b.error;
     var ph = new Map(((f && f.data) || []).map(function (x) { return [x.buoc_id, x]; })), cua = new Map(); so('stores').slice().reverse().forEach(function (s) { cua.set(gon(s.Store), s.Store); });
-    return (b.data || []).filter(function (x) { return x.trang_thai === 'xong' || ph.has(x.id); }).map(function (x) {
+    return (b.data || []).map(function (x) {
       var p = ph.get(x.id) || {}, m = String(x.ten).replace(/^\s*audit\s*:\s*/i, '').split(/\s+·\s+/), gio = /^\d{1,2}:\d{2}$/.test(m[m.length - 1]) ? m.pop().padStart(5, '0') : '', ch = p.cua_hang || m[0] || '';
-      return { id: x.id, ch: ch, gio: gio, ngay: String(p.ngay || x.han || '').slice(0, 10), nguoi: p.nguoi || x.nguoi_lam || '', store: cua.get(gon(ch)) || '' };
-    }).filter(function (l) { return l.ngay && l.ngay <= homNay(); }).sort(function (a, b) { return b.ngay.localeCompare(a.ngay); });
+      return { id: x.id, di: x.trang_thai === 'xong' || ph.has(x.id), ch: ch, gio: gio, ngay: String(p.ngay || x.han || '').slice(0, 10), nguoi: p.nguoi || x.nguoi_lam || '', store: cua.get(gon(ch)) || '' };
+    }).sort(function (a, b) { return b.ngay.localeCompare(a.ngay); });
   }
   window.__moDienAudit = async function (client, ten, du) {
     sb = client; toi = ten; goc = du;
     try { luot = await taiLuot(); } catch (e) { bao('Chưa tải được các lượt đã điền trên web: ' + (e.message || e) + '. Hãy tải lại trang trước khi điền.'); }
     nap(); dash.onData(ve);
     if (window.__hashDau === '#diem-thang') window.showTab('diem-thang');   // link cũ #dien-audit mở Dashboard
-    try { lich = await taiLich(); veMo(); } catch (e) { console.warn('Chưa đọc được lịch audit trong app', e); }
+    try {
+      var het = await taiLich(); lich = het.filter(function (l) { return l.di && l.ngay && l.ngay <= homNay(); }); veMo();
+      var cham = String(window.__hashDau || '').match(/^#cham=(.+)$/);   // bấm "Chấm điểm audit" ở lịch việc trong app
+      if (cham) { var id = decodeURIComponent(cham[1]), l = het.find(function (x) { return x.id === id; }), da = luot.find(function (p) { return p.buoc_id === id || (l && l.store && p.store === l.store && p.ngay === l.ngay); }); if (da) moPhieu(da); else if (l) moLich(l); else bao('Không tìm thấy lịch audit này. Hãy bấm ＋ Điền phiếu audit.'); }
+    } catch (e) { console.warn('Chưa đọc được lịch audit trong app', e); }
   };
 })();

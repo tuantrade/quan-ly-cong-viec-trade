@@ -76,7 +76,7 @@ const BO_MAY = `<script>
 
 // Phép chấm scored_visits trong audit-mt.html đã sửa để dùng dmTheoNgay (danh mục theo ngày): ghép lại từ bản xuất mới thì phải giữ phần đó.
 const NAP = `<script src="audit-doc-tin.js?v=2912"></script>
-<script src="audit-dien-phieu.js?v=2912"></script>
+<script src="audit-dien-phieu.js?v=2912b"></script>
 <script>
 (async function(){
   var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');
