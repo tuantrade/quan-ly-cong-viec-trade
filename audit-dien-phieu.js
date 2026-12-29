@@ -16,7 +16,7 @@
     km: { ten: 'CTKM', tc: 'Giá-CTKM', km: true, loai: KM }
   };
   var laKm = function (l) { return /CTKM/.test(l.loai); };
-  var sb = null, toi = '', goc = null, suaCu = [], vuaSua = {}, locHt = '', luot = [], lich = [], thang = '', phieu = null, dangLuu = false;
+  var sb = null, toi = '', goc = null, suaCu = [], vuaSua = {}, locHt = '', locThang = '', luot = [], lich = [], thang = '', phieu = null, dangLuu = false;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var homNay = function () { var d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -115,11 +115,15 @@
     return so('scored_visits').filter(function (v) { return (theo[v.ID] || []).some(function (f) { return !daXong(f) || vuaSua[f.ID]; }); }).map(function (v) { return { v: v, loi: theo[v.ID] }; });
   }
   function htmlConLoi() {
-    var tat = luotConLoi(), mo = document.getElementById('dp-con-loi'), n = tat.reduce(function (t, x) { return t + x.loi.filter(function (f) { return !daXong(f); }).length; }, 0);
-    if (!tat.length) return '';
+    var het = luotConLoi(), mo = document.getElementById('dp-con-loi'), dem = function (ds) { return ds.reduce(function (t, x) { return t + x.loi.filter(function (f) { return !daXong(f); }).length; }, 0); }, th = function (x) { return String(x.v['Ngày']).slice(0, 7); };
+    if (!het.length) return '';
+    if (!locThang) locThang = F.month || homNay().slice(0, 7);   // theo tháng đang xem ở bộ lọc, không có thì tháng này; 'het' = mọi tháng
+    var ths = het.map(th).concat(locThang === 'het' ? [] : locThang).filter(function (t, i, a) { return a.indexOf(t) === i; }).sort().reverse(), tat = het.filter(function (x) { return locThang === 'het' || th(x) === locThang; }), n = dem(tat);
+    var nut = function (k, v, cu, chu) { return '<button type="button" class="btn' + (v === cu ? ' on' : '') + '" data-dp="' + k + '" data-v="' + esc(v) + '" aria-pressed="' + (v === cu) + '">' + esc(chu) + '</button>'; };
     var hts = tat.map(function (x) { return x.v['Hệ thống'] || 'Khác'; }).filter(function (h, i, a) { return a.indexOf(h) === i; }).sort(); if (hts.indexOf(locHt) < 0) locHt = '';
-    return '<details id="dp-con-loi" style="margin-top:12px"' + (mo && mo.open ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--au-red);padding:6px 0">' + n + ' lỗi chờ sale sửa, bấm vào đây khi đã sửa</summary>' +
-      '<p class="note">Bấm Đã sửa thì lỗi không còn tính là vi phạm. Điểm của lượt đó vẫn giữ mức đã trừ, đúng Luật chấm.</p><div class="dp-goi" style="margin-bottom:6px">' + [''].concat(hts).map(function (h) { return '<button type="button" class="btn' + (h === locHt ? ' on' : '') + '" data-dp="loc-loi" data-v="' + esc(h) + '" aria-pressed="' + (h === locHt) + '">' + esc(h || 'Tất cả') + '</button>'; }).join('') + '</div>' +
+    return '<details id="dp-con-loi" style="margin-top:12px"' + (mo && mo.open ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--au-red);padding:6px 0">' + (locThang === 'het' ? 'Tất cả các tháng' : fmtMonth(locThang)) + ': ' + (n ? n + ' lỗi chờ sale sửa, bấm vào đây khi đã sửa' : 'không còn lỗi chờ sửa') + '</summary>' +
+      '<p class="note">Bấm Đã sửa thì lỗi không còn tính là vi phạm. Điểm của lượt đó vẫn giữ mức đã trừ, đúng Luật chấm.</p><div class="dp-goi" role="group" aria-label="Lọc theo tháng" style="margin-bottom:6px">' + ths.map(function (t) { return nut('loc-thang', t, locThang, fmtMonth(t) + ' (' + dem(het.filter(function (x) { return th(x) === t; })) + ')'); }).join('') + nut('loc-thang', 'het', locThang, 'Tất cả (' + dem(het) + ')') + '</div>' +
+      (hts.length > 1 ? '<div class="dp-goi" role="group" aria-label="Lọc theo hệ thống" style="margin-bottom:6px">' + [''].concat(hts).map(function (h) { return nut('loc-loi', h, locHt, (h || 'Mọi hệ thống') + (h ? ' (' + dem(tat.filter(function (x) { return (x.v['Hệ thống'] || 'Khác') === h; })) + ')' : '')); }).join('') + '</div>' : '') +
       tat.filter(function (x) { return !locHt || (x.v['Hệ thống'] || 'Khác') === locHt; }).map(function (x) {
         var v = x.v, con = x.loi.filter(function (f) { return !daXong(f); }), ngay = String(v['Ngày']).slice(0, 10);
         return '<div class="dp-luot-loi" id="loi-' + esc(v.ID) + '"><div class="dp-dau"><span><b>' + esc(v.Store) + '</b> · ' + fmtDate(ngay) + ' · Sale ' + esc(v.Sale) + '</span>' +
@@ -160,6 +164,7 @@
     datSua(id, ds, ngay);
   }
   function moConLoi(id) {
+    var lv = so('scored_visits').find(function (v) { return v.ID === id; }); if (lv) locThang = String(lv['Ngày']).slice(0, 7);
     window.showTab('dashboard'); locHt = ''; veMo(); var d = document.getElementById('dp-con-loi'); if (d) d.open = true;
     var o = document.getElementById('loi-' + id); if (o) o.scrollIntoView({ block: 'center' });
   }
@@ -491,6 +496,7 @@
     if (v === 'luu') return void luu();
     if (v === 'xoa') return void xoa(n.dataset.id);
     if (v === 'sua-loi' || v === 'sua-het' || v === 'hoan-tac') return void bamSua(n);
+    if (v === 'loc-thang') { locThang = n.dataset.v; veMo(); return; }
     if (v === 'loc-loi') { locHt = n.dataset.v; veMo(); return; }
     if (v === 'mo-loi') return void moConLoi(n.dataset.id);
     if (v === 'chon-cua') { phieu.store = n.dataset.v; phieu.loi = []; phieu.muc = {}; phieu.tay = {}; apTin(); return; }
@@ -543,6 +549,7 @@
     if ('dpXong' in d) { var lx = phieu.loi[+d.dpXong]; lx.xong = t.checked; lx.ngay_xong = t.checked ? homNay() : undefined; lx.nguoi_xong = t.checked ? toi : undefined; phieu.doi = true; veDiem(); }
   });
   });
+  document.getElementById('f-month').addEventListener('change', function (e) { locThang = e.target.value || 'het'; veMo(); }); document.getElementById('f-clear').addEventListener('click', function () { locThang = ''; veMo(); });   // đổi tháng ở bộ lọc trang thì lỗi chờ sửa đổi theo
   window.addEventListener('beforeunload', function (e) { if (phieu && phieu.doi) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- Tải số ----------
