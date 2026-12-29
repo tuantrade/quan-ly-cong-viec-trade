@@ -243,7 +243,7 @@ html,body{margin:0;background:#f3f9f5;color:#15281c;font-family:var(--font-anthr
     <div class="grid2">
       <div class="card" id="open-issues">
         <h2>Lỗi chưa xử lý</h2>
-        <p class="note">Sale sửa xong thì bấm <b>Đã sửa</b> ở đầu trang Dashboard.</p>
+        <p class="note">Sale sửa xong thì bấm <b>Đã sửa</b> ở tab <b>Lỗi chờ sửa</b>.</p>
         <div class="scroll">
           <table id="tbl-open" data-source="all_findings">
             <thead><tr><th>Ngày</th><th>Siêu thị</th><th>Sale</th><th>Nội dung</th><th>Lỗi</th><th>Mã</th></tr></thead><tbody></tbody>
@@ -528,7 +528,7 @@ dash.onData(draw);
 </div>
 
 <script src="audit-doc-tin.js?v=2912d"></script>
-<script src="audit-dien-phieu.js?v=2912f"></script>
+<script src="audit-dien-phieu.js?v=2912g"></script>
 <script>
 (async function(){
   var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');

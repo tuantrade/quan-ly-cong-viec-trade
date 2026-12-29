@@ -1,4 +1,4 @@
-/* ĐIỀN PHIẾU AUDIT (đầu trang Dashboard) VÀ TAB "ĐIỂM THÁNG" CỦA TRANG AUDIT TRƯNG BÀY (audit-mt.html)
+/* ĐIỀN PHIẾU AUDIT, LỖI CHỜ SỬA VÀ ĐIỂM THÁNG: 3 TAB CỦA TRANG AUDIT TRƯNG BÀY (audit-mt.html)
  * Điền 1 lượt audit cho 1 siêu thị, chấm điểm ngay theo đúng luật chấm của trang, rồi gom thành bảng điểm tháng.
  * Mỗi lượt là 1 dòng riêng ở bảng tai_lieu_noi_bo, khóa "audit_tb:<mã lượt>", nên nạp lại bộ số gốc
  * (khóa audit_trung_bay_mt) không làm mất lượt đã điền ở đây.
@@ -45,7 +45,7 @@
   // ---------- Khung tab ----------
   var css = document.createElement('style');
   css.textContent =
-    '.au .filters[hidden]{display:none}#dp-khu,.au .dp-cot{display:flex;flex-direction:column;gap:var(--cds-gap-md)}#dp-khu>div:empty,#diem-thang>div:empty{display:none}' +
+    '.au .filters[hidden]{display:none}#dien-phieu:not([hidden]),.au .dp-cot{display:flex;flex-direction:column;gap:var(--cds-gap-md)}#dien-phieu>div:empty,#loi-cho-sua>div:empty,#diem-thang>div:empty{display:none}' +
     '.au .dp-hang{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:12px;margin-top:10px}' +
     '.au .dp-o{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--au-muted);min-width:0}' +
     '.au .dp-o input,.au .dp-o select,.au .dp-o textarea{font:inherit;font-size:14px;color:var(--au-fg);background:#fff;border:1px solid var(--au-line);border-radius:8px;padding:8px;width:100%;box-sizing:border-box;min-height:40px}' +
@@ -74,35 +74,37 @@
     '@media (max-width:820px){.au .dp-nhanh-cuoi .dp-nut{margin-left:0;width:100%}.au .dp-diem .cuoi{margin-left:0;width:100%}.au .dp-diem .cuoi .dp-nut{flex:1}}';
   document.head.appendChild(css);
 
-  // Phần điền phiếu nằm ngay đầu Dashboard
-  var khu = document.createElement('div'); khu.id = 'dp-khu';
-  khu.innerHTML = '<div class="dp-cho-bao"></div><div id="dp-mo"></div><div id="dp-nhanh"></div><div id="dp-phieu"></div>';
-  document.getElementById('dashboard').prepend(khu);
-  // Bảng điểm tháng: tab riêng
-  var nutTab = document.createElement('button');
-  nutTab.type = 'button'; nutTab.setAttribute('role', 'tab'); nutTab.dataset.tab = 'diem-thang'; nutTab.setAttribute('aria-selected', 'false'); nutTab.textContent = '🗓 Điểm tháng';
-  var khung = document.querySelector('.au .tabs'); khung.insertBefore(nutTab, khung.children[1]);
-  tabs.push(nutTab);
-  var trang = document.createElement('section'); trang.className = 'page'; trang.id = 'diem-thang'; trang.hidden = true;
-  trang.innerHTML = '<div class="dp-cho-bao"></div><div id="dp-thang"></div>';
-  document.getElementById('danh-sach').before(trang);
+  // Dashboard chỉ có số tổng hợp. Điền phiếu, Lỗi chờ sửa và Điểm tháng mỗi phần 1 tab riêng
+  var TAB_RIENG = ['dien-phieu', 'loi-cho-sua', 'diem-thang'], khung = document.querySelector('.au .tabs'), nutSau = khung.children[1];
+  function themTab(id, ten, ruot) {
+    var nut = document.createElement('button');
+    nut.type = 'button'; nut.setAttribute('role', 'tab'); nut.dataset.tab = id; nut.setAttribute('aria-selected', 'false'); nut.textContent = ten;
+    khung.insertBefore(nut, nutSau); tabs.push(nut);
+    var trang = document.createElement('section'); trang.className = 'page'; trang.id = id; trang.hidden = true;
+    trang.innerHTML = '<div class="dp-cho-bao"></div>' + ruot;
+    document.getElementById('danh-sach').before(trang);
+    nut.addEventListener('click', function () { window.showTab(id); });
+  }
+  themTab('dien-phieu', '✏️ Điền phiếu', '<div id="dp-mo"></div><div id="dp-nhanh"></div><div id="dp-phieu"></div>');
+  themTab('loi-cho-sua', '🔧 Lỗi chờ sửa', '<div id="dp-con-loi"></div>');
+  themTab('diem-thang', '🗓 Điểm tháng', '<div id="dp-thang"></div>');
   var showCu = window.showTab;
-  window.showTab = function (id) { showCu(id); if (id === 'diem-thang') document.getElementById('filters').hidden = true; };
-  nutTab.addEventListener('click', function () { window.showTab('diem-thang'); });
+  window.showTab = function (id) { showCu(id); if (TAB_RIENG.indexOf(id) >= 0) document.getElementById('filters').hidden = true; };
   var huongDan = [].slice.call(document.querySelectorAll('#luat-cham p')).pop();
-  if (huongDan) huongDan.innerHTML = '<b>Cập nhật:</b> sau mỗi lần audit, bấm <b>＋ Điền phiếu audit</b> ở đầu trang Dashboard, gõ như nhắn Zalo (VD: Co.op Cống Quỳnh hết trà dâu) rồi bấm Lưu, hoặc tự chọn siêu thị và đánh dấu mã bị lỗi. Điểm tháng của siêu thị = điểm trung bình các lượt audit trong tháng.';
+  if (huongDan) huongDan.innerHTML = '<b>Cập nhật:</b> sau mỗi lần audit, vào tab <b>Điền phiếu</b>, bấm <b>＋ Điền phiếu audit</b>, gõ như nhắn Zalo (VD: Co.op Cống Quỳnh hết trà dâu) rồi bấm Lưu, hoặc tự chọn siêu thị và đánh dấu mã bị lỗi. Điểm tháng của siêu thị = điểm trung bình các lượt audit trong tháng.';
 
   function bao(chu, tot) {
     document.querySelectorAll('.dp-cho-bao').forEach(function (d) { d.innerHTML = chu ? '<div class="dp-bao' + (tot ? ' tot' : '') + '" role="' + (tot ? 'status' : 'alert') + '" style="margin:0">' + esc(chu) + '</div>' : ''; });
   }
   function cuonToiBao() { document.querySelectorAll('.dp-cho-bao').forEach(function (d) { if (d.offsetParent) d.scrollIntoView({ block: 'center' }); }); }
 
-  // ---------- Đầu Dashboard: nút điền phiếu và các lượt đã đi chưa chấm ----------
+  // ---------- Tab Điền phiếu: nút mở phiếu và các lượt đã đi chưa chấm ----------
   function veMo() {
+    document.getElementById('dp-con-loi').innerHTML = htmlConLoi();
     var h = document.getElementById('dp-mo'), cu = h.querySelector('#dp-cho'), mo = !!(cu && cu.open), tat = so('scored_visits');
     var cho = lich.filter(function (l) { return !luot.some(function (p) { return p.buoc_id === l.id; }) && !(l.store && tat.some(function (v) { return v.Store === l.store && String(v['Ngày']).slice(0, 10) === l.ngay; })); });
     h.innerHTML = '<div class="card"><div class="card-head" style="align-items:center"><div><h2>Điền phiếu audit</h2><p class="note" style="margin-bottom:0">Chấm theo Luật chấm, thang 100: Hết hàng 40, Trưng bày 25, Bảng giá và CTKM 35.</p></div><button type="button" class="dp-nut" data-dp="moi">＋ Điền phiếu audit</button></div>' +
-      htmlConLoi() + (cho.length ? '<details id="dp-cho" style="margin-top:12px"' + (mo ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--au-amber);padding:6px 0">' + cho.length + ' lượt đã đi, chưa chấm điểm</summary><p class="note">Lấy từ lịch Audit trong app: lịch đã xong hoặc đã có phiếu audit.</p><div class="scroll">' + cho.map(function (l) {
+      (cho.length ? '<details id="dp-cho" style="margin-top:12px"' + (mo ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--au-amber);padding:6px 0">' + cho.length + ' lượt đã đi, chưa chấm điểm</summary><p class="note">Lấy từ lịch Audit trong app: lịch đã xong hoặc đã có phiếu audit.</p><div class="scroll">' + cho.map(function (l) {
         return '<div class="dp-cho"><span><b>' + esc(l.ch) + '</b> · ' + fmtDate(l.ngay) + (l.nguoi ? ' · ' + esc(l.nguoi) : '') + '</span><button type="button" class="btn" data-dp="lich" data-id="' + esc(l.id) + '">Chấm điểm</button></div>'; }).join('') + '</div></details>' : '') + '</div>';
   }
   function ve() { veMo(); veThang(); }
@@ -115,14 +117,14 @@
     return so('scored_visits').filter(function (v) { return (theo[v.ID] || []).some(function (f) { return !daXong(f) || vuaSua[f.ID]; }); }).map(function (v) { return { v: v, loi: theo[v.ID] }; });
   }
   function htmlConLoi() {
-    var het = luotConLoi(), mo = document.getElementById('dp-con-loi'), dem = function (ds) { return ds.reduce(function (t, x) { return t + x.loi.filter(function (f) { return !daXong(f); }).length; }, 0); }, th = function (x) { return String(x.v['Ngày']).slice(0, 7); };
-    if (!het.length) return '';
+    var het = luotConLoi(), dem = function (ds) { return ds.reduce(function (t, x) { return t + x.loi.filter(function (f) { return !daXong(f); }).length; }, 0); }, th = function (x) { return String(x.v['Ngày']).slice(0, 7); };
+    if (!het.length) return '<div class="card"><h2>Lỗi chờ sale sửa</h2><p class="note" style="margin-bottom:0">Không còn lỗi chờ sửa.</p></div>';
     if (!locThang) locThang = F.month || homNay().slice(0, 7);   // theo tháng đang xem ở bộ lọc, không có thì tháng này; 'het' = mọi tháng
     var ths = het.map(th).concat(locThang === 'het' ? [] : locThang).filter(function (t, i, a) { return a.indexOf(t) === i; }).sort().reverse(), tat = het.filter(function (x) { return locThang === 'het' || th(x) === locThang; }), n = dem(tat);
     var nut = function (k, v, cu, chu) { return '<button type="button" class="btn' + (v === cu ? ' on' : '') + '" data-dp="' + k + '" data-v="' + esc(v) + '" aria-pressed="' + (v === cu) + '">' + esc(chu) + '</button>'; };
     var hts = tat.map(function (x) { return x.v['Hệ thống'] || 'Khác'; }).filter(function (h, i, a) { return a.indexOf(h) === i; }).sort(); if (hts.indexOf(locHt) < 0) locHt = '';
-    return '<details id="dp-con-loi" style="margin-top:12px"' + (mo && mo.open ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--au-red);padding:6px 0">' + (locThang === 'het' ? 'Tất cả các tháng' : fmtMonth(locThang)) + ': ' + (n ? n + ' lỗi chờ sale sửa, bấm vào đây khi đã sửa' : 'không còn lỗi chờ sửa') + '</summary>' +
-      '<p class="note">Bấm Đã sửa thì lỗi không còn tính là vi phạm. Điểm của lượt đó vẫn giữ mức đã trừ, đúng Luật chấm.</p><div class="dp-goi" role="group" aria-label="Lọc theo tháng" style="margin-bottom:6px">' + ths.map(function (t) { return nut('loc-thang', t, locThang, fmtMonth(t) + ' (' + dem(het.filter(function (x) { return th(x) === t; })) + ')'); }).join('') + nut('loc-thang', 'het', locThang, 'Tất cả (' + dem(het) + ')') + '</div>' +
+    return '<div class="card"><h2>' + (locThang === 'het' ? 'Tất cả các tháng' : fmtMonth(locThang)) + ': ' + (n ? n + ' lỗi chờ sale sửa' : 'không còn lỗi chờ sửa') + '</h2>' +
+      '<p class="note">Sale sửa xong thì bấm Đã sửa, lỗi không còn tính là vi phạm. Điểm của lượt đó vẫn giữ mức đã trừ, đúng Luật chấm.</p><div class="dp-goi" role="group" aria-label="Lọc theo tháng" style="margin-bottom:6px">' + ths.map(function (t) { return nut('loc-thang', t, locThang, fmtMonth(t) + ' (' + dem(het.filter(function (x) { return th(x) === t; })) + ')'); }).join('') + nut('loc-thang', 'het', locThang, 'Tất cả (' + dem(het) + ')') + '</div>' +
       (hts.length > 1 ? '<div class="dp-goi" role="group" aria-label="Lọc theo hệ thống" style="margin-bottom:6px">' + [''].concat(hts).map(function (h) { return nut('loc-loi', h, locHt, (h || 'Mọi hệ thống') + (h ? ' (' + dem(tat.filter(function (x) { return (x.v['Hệ thống'] || 'Khác') === h; })) + ')' : '')); }).join('') + '</div>' : '') +
       tat.filter(function (x) { return !locHt || (x.v['Hệ thống'] || 'Khác') === locHt; }).map(function (x) {
         var v = x.v, con = x.loi.filter(function (f) { return !daXong(f); }), ngay = String(v['Ngày']).slice(0, 10);
@@ -130,7 +132,7 @@
           (con.length ? '<span class="dp-ngay-sua"><label>Ngày sửa <input type="date" min="' + ngay + '" max="' + homNay() + '" value="' + homNay() + '"></label>' + (con.length > 1 ? '<button type="button" class="dp-nut" data-dp="sua-het" data-id="' + esc(v.ID) + '">✓ Đã sửa hết ' + con.length + ' lỗi</button>' : '') + '</span>' : '<span class="pill ok">Đã sửa hết</span>') + '</div>' +
           x.loi.map(function (f) { var ten = [f['Loại lỗi'], f.SKU ? tenGon(f.SKU) : ''].filter(Boolean).join(': '), xg = daXong(f);
             return '<div class="dp-cho"><span' + (xg ? ' class="sub"' : '') + '>' + (xg ? '✓ ' : '') + esc(ten) + (xg ? ' · đã sửa' + (f['Ngày xử lý'] ? ' ' + fmtDate(f['Ngày xử lý']) : '') : '') + '</span>' +
-              (!xg ? '<button type="button" class="btn" data-dp="sua-loi" data-id="' + esc(v.ID) + '" data-loi="' + esc(f.ID) + '">Đã sửa</button>' : vuaSua[f.ID] ? '<button type="button" class="btn" data-dp="hoan-tac" data-id="' + esc(v.ID) + '" data-loi="' + esc(f.ID) + '">Hoàn tác</button>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</details>';
+              (!xg ? '<button type="button" class="btn" data-dp="sua-loi" data-id="' + esc(v.ID) + '" data-loi="' + esc(f.ID) + '">Đã sửa</button>' : vuaSua[f.ID] ? '<button type="button" class="btn" data-dp="hoan-tac" data-id="' + esc(v.ID) + '" data-loi="' + esc(f.ID) + '">Hoàn tác</button>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
   }
   async function datSua(id, ds, ngay) {   // ds: các dòng lỗi; ngay rỗng = hoàn tác
     if (dangLuu) return; dangLuu = true;
@@ -165,7 +167,7 @@
   }
   function moConLoi(id) {
     var lv = so('scored_visits').find(function (v) { return v.ID === id; }); if (lv) locThang = String(lv['Ngày']).slice(0, 7);
-    window.showTab('dashboard'); locHt = ''; veMo(); var d = document.getElementById('dp-con-loi'); if (d) d.open = true;
+    window.showTab('loi-cho-sua'); locHt = ''; veMo();
     var o = document.getElementById('loi-' + id); if (o) o.scrollIntoView({ block: 'center' });
   }
 
@@ -239,7 +241,7 @@
       phieu.muc = {}; Object.keys(MUC).forEach(function (k) { phieu.muc[k] = loiMuc(k).length || (k === 'tb' && phieu.loi.some(function (l) { return l.loai === MAT; })) ? 'loi' : 'dat'; });
       phieu.co_km = phieu.n_ctkm ? 'co' : 'khong';
     } else phieu.muc = {};
-    bao(''); window.showTab('dashboard'); veNhanh(); if (!phieu.id && phieu.tin) apTin(); else { dienKm(); vePhieu(); }
+    bao(''); window.showTab('dien-phieu'); veNhanh(); if (!phieu.id && phieu.tin) apTin(); else { dienKm(); vePhieu(); }
     document.getElementById(phieu.id ? 'dp-phieu' : 'dp-nhanh').scrollIntoView({ block: 'start' });
     var o = document.getElementById('dp-tin'); if (o) o.focus({ preventScroll: true });
   }
@@ -490,7 +492,7 @@
   var henTin = 0;
   var boDo = function () { return !phieu || !phieu.doi || confirm('Phiếu đang điền chưa lưu. Bỏ phiếu này?'); };
 
-  [khu, trang].forEach(function (goc) {
+  TAB_RIENG.map(function (id) { return document.getElementById(id); }).forEach(function (goc) {
   goc.addEventListener('click', function (e) {
     var n = e.target.closest('[data-dp]'); if (!n) return; var v = n.dataset.dp;
     if (v === 'luu') return void luu();
@@ -573,7 +575,8 @@
     try { luot = await taiLuot(); } catch (e) { bao('Chưa tải được các lượt đã điền trên web: ' + (e.message || e) + '. Hãy tải lại trang trước khi điền.'); }
     try { var ck = await sb.from('bo_so_tinh_san').select('du_lieu').eq('bo_so', 'ctkm_chot').maybeSingle(); if (ck.error) throw ck.error; ctkm = Array.isArray((ck.data || {}).du_lieu) && ck.data.du_lieu.length ? ck.data.du_lieu : null; } catch (e) { console.warn('Chưa đọc được sheet CTKM', e); }
     nap(); dash.onData(ve);
-    if (window.__hashDau === '#diem-thang') window.showTab('diem-thang');   // link cũ #dien-audit mở Dashboard
+    var dau = String(window.__hashDau || '').slice(1); if (dau === 'dien-audit') dau = 'dien-phieu';   // link cũ
+    if (TAB_RIENG.indexOf(dau) >= 0) window.showTab(dau);
     try {
       var het = await taiLich(); lich = het.filter(function (l) { return l.di && l.ngay && l.ngay <= homNay(); }); veMo();
       var cham = String(window.__hashDau || '').match(/^#cham=(.+)$/);   // bấm "Chấm điểm audit" ở lịch việc trong app
