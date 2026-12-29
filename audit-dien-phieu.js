@@ -16,7 +16,7 @@
     km: { ten: 'CTKM', tc: 'Giá-CTKM', km: true, loai: KM }
   };
   var laKm = function (l) { return /CTKM/.test(l.loai); };
-  var sb = null, toi = '', goc = null, luot = [], lich = [], thang = '', phieu = null, dangLuu = false;
+  var sb = null, toi = '', goc = null, suaCu = [], vuaSua = {}, locHt = '', luot = [], lich = [], thang = '', phieu = null, dangLuu = false;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var homNay = function () { var d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -29,13 +29,14 @@
     return {
       visit: { ID: p.id, 'Ngày': p.ngay, 'Khung giờ': p.khung_gio, Store: p.store, 'Người audit': p.nguoi, 'Ghi chú': ghi },
       findings: (p.loi || []).map(function (l, i) {
-        return { ID: p.id + '-' + (i + 1), 'Visit ID': p.id, 'Ngày': p.ngay, Store: p.store, 'Tiêu chí': l.tc, 'Loại lỗi': l.loai, SKU: l.sku || null, 'Chi tiết': null, 'Trạng thái': l.xong ? 'Đã xử lý' : 'Mở', 'Ngày xử lý': null };
+        return { ID: p.id + '-' + (i + 1), 'Visit ID': p.id, 'Ngày': p.ngay, Store: p.store, 'Tiêu chí': l.tc, 'Loại lỗi': l.loai, SKU: l.sku || null, 'Chi tiết': null, 'Trạng thái': l.xong ? 'Đã xử lý' : 'Mở', 'Ngày xử lý': l.ngay_xong || null };
       })
     };
   }
   function nap() {
     var them = { visits: [], findings: [] };
     luot.forEach(function (p) { var d = sangDong(p); them.visits.push(d.visit); them.findings = them.findings.concat(d.findings); });
+    them.sua = {}; suaCu.forEach(function (x) { Object.assign(them.sua, x.sua); });
     window.__napAudit(goc, them);
     var cuoi = so('visits').map(function (v) { return String(v['Ngày'] || '').slice(0, 10); }).sort().pop();
     document.getElementById('bc-nguon').textContent = cuoi ? '· số audit đến ' + fmtDate(cuoi) : '';
@@ -67,6 +68,7 @@
     '#dp-nhanh{scroll-margin-top:56px}.au .dp-tin-o{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.5;color:var(--au-fg);background:#fff;border:1.5px solid var(--au-green);border-radius:10px;padding:12px;margin-top:10px;min-height:84px;resize:vertical}' +
     '.au .dp-hieu{margin-top:12px;font-size:14px;line-height:1.5}.au .dp-hieu ul{list-style:none;margin:6px 0 0;padding:0}.au .dp-hieu li{padding:7px 0;border-bottom:1px solid var(--au-line-soft)}' +
     '.au .dp-hieu .hoi{color:var(--au-amber);font-weight:600}.au .dp-goi{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.au .dp-goi .btn{min-height:40px;font-size:13.5px;text-align:left}' +
+    '.au .dp-luot-loi{border:1px solid var(--au-line);border-radius:10px;padding:10px 14px;margin-top:10px}.au .dp-luot-loi .dp-cho:last-child{border:0}.au .dp-luot-loi .btn{min-height:38px;white-space:nowrap}.au .dp-ngay-sua{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}.au .dp-ngay-sua input{font:inherit;padding:6px 8px;border:1px solid var(--au-line);border-radius:8px;background:transparent;color:inherit}' +
     '.au .dp-sp{margin-top:14px;border-top:1px solid var(--au-line);padding-top:10px}.au .dp-sp summary{cursor:pointer;font-weight:600;color:var(--au-green-dark);padding:6px 0}.au .dp-sp p{margin:10px 0 0;font-size:13px}.au .dp-sp ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));gap:0 16px;margin:0}.au .dp-sp li{padding:4px 0;border:0;font-size:13.5px}.au .dp-sp li.loi{color:var(--au-red);font-weight:600}' +
     '.au .dp-nhanh-cuoi{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px;font-size:13.5px}.au .dp-nhanh-cuoi b{font-size:24px}.au .dp-nhanh-cuoi .dp-nut{margin-left:auto}' +
     '@media (max-width:820px){.au .dp-nhanh-cuoi .dp-nut{margin-left:0;width:100%}.au .dp-diem .cuoi{margin-left:0;width:100%}.au .dp-diem .cuoi .dp-nut{flex:1}}';
@@ -97,13 +99,70 @@
 
   // ---------- Đầu Dashboard: nút điền phiếu và các lượt đã đi chưa chấm ----------
   function veMo() {
-    var h = document.getElementById('dp-mo'), cu = h.querySelector('details'), mo = !!(cu && cu.open), tat = so('scored_visits');
+    var h = document.getElementById('dp-mo'), cu = h.querySelector('#dp-cho'), mo = !!(cu && cu.open), tat = so('scored_visits');
     var cho = lich.filter(function (l) { return !luot.some(function (p) { return p.buoc_id === l.id; }) && !(l.store && tat.some(function (v) { return v.Store === l.store && String(v['Ngày']).slice(0, 10) === l.ngay; })); });
     h.innerHTML = '<div class="card"><div class="card-head" style="align-items:center"><div><h2>Điền phiếu audit</h2><p class="note" style="margin-bottom:0">Chấm theo Luật chấm, thang 100: Hết hàng 40, Trưng bày 25, Bảng giá và CTKM 35.</p></div><button type="button" class="dp-nut" data-dp="moi">＋ Điền phiếu audit</button></div>' +
-      (cho.length ? '<details style="margin-top:12px"' + (mo ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--au-amber);padding:6px 0">' + cho.length + ' lượt đã đi, chưa chấm điểm</summary><p class="note">Lấy từ lịch Audit trong app: lịch đã xong hoặc đã có phiếu audit.</p><div class="scroll">' + cho.map(function (l) {
+      htmlConLoi() + (cho.length ? '<details id="dp-cho" style="margin-top:12px"' + (mo ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--au-amber);padding:6px 0">' + cho.length + ' lượt đã đi, chưa chấm điểm</summary><p class="note">Lấy từ lịch Audit trong app: lịch đã xong hoặc đã có phiếu audit.</p><div class="scroll">' + cho.map(function (l) {
         return '<div class="dp-cho"><span><b>' + esc(l.ch) + '</b> · ' + fmtDate(l.ngay) + (l.nguoi ? ' · ' + esc(l.nguoi) : '') + '</span><button type="button" class="btn" data-dp="lich" data-id="' + esc(l.id) + '">Chấm điểm</button></div>'; }).join('') + '</div></details>' : '') + '</div>';
   }
   function ve() { veMo(); veThang(); }
+
+  // ---------- Sale đã sửa lỗi: bấm 1 nút ở lượt đã lưu ----------
+  var khoaLoi = function (f) { return f['Tiêu chí'] + '|' + f['Loại lỗi'] + '|' + (f.SKU || ''); };
+  var daXong = function (f) { return String(f['Trạng thái'] || '').trim().toLowerCase() === 'đã xử lý'; };
+  function luotConLoi() {   // các lượt còn lỗi mở, thêm lượt vừa bấm trong lần mở trang này (để còn hoàn tác)
+    var theo = {}; so('findings').forEach(function (f) { (theo[f['Visit ID']] = theo[f['Visit ID']] || []).push(f); });
+    return so('scored_visits').filter(function (v) { return (theo[v.ID] || []).some(function (f) { return !daXong(f) || vuaSua[f.ID]; }); }).map(function (v) { return { v: v, loi: theo[v.ID] }; });
+  }
+  function htmlConLoi() {
+    var tat = luotConLoi(), mo = document.getElementById('dp-con-loi'), n = tat.reduce(function (t, x) { return t + x.loi.filter(function (f) { return !daXong(f); }).length; }, 0);
+    if (!tat.length) return '';
+    var hts = tat.map(function (x) { return x.v['Hệ thống'] || 'Khác'; }).filter(function (h, i, a) { return a.indexOf(h) === i; }).sort(); if (hts.indexOf(locHt) < 0) locHt = '';
+    return '<details id="dp-con-loi" style="margin-top:12px"' + (mo && mo.open ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--au-red);padding:6px 0">' + n + ' lỗi chờ sale sửa, bấm vào đây khi đã sửa</summary>' +
+      '<p class="note">Bấm Đã sửa thì lỗi không còn tính là vi phạm. Điểm của lượt đó vẫn giữ mức đã trừ, đúng Luật chấm.</p><div class="dp-goi" style="margin-bottom:6px">' + [''].concat(hts).map(function (h) { return '<button type="button" class="btn' + (h === locHt ? ' on' : '') + '" data-dp="loc-loi" data-v="' + esc(h) + '" aria-pressed="' + (h === locHt) + '">' + esc(h || 'Tất cả') + '</button>'; }).join('') + '</div>' +
+      tat.filter(function (x) { return !locHt || (x.v['Hệ thống'] || 'Khác') === locHt; }).map(function (x) {
+        var v = x.v, con = x.loi.filter(function (f) { return !daXong(f); }), ngay = String(v['Ngày']).slice(0, 10);
+        return '<div class="dp-luot-loi" id="loi-' + esc(v.ID) + '"><div class="dp-dau"><span><b>' + esc(v.Store) + '</b> · ' + fmtDate(ngay) + ' · Sale ' + esc(v.Sale) + '</span>' +
+          (con.length ? '<span class="dp-ngay-sua"><label>Ngày sửa <input type="date" min="' + ngay + '" max="' + homNay() + '" value="' + homNay() + '"></label>' + (con.length > 1 ? '<button type="button" class="dp-nut" data-dp="sua-het" data-id="' + esc(v.ID) + '">✓ Đã sửa hết ' + con.length + ' lỗi</button>' : '') + '</span>' : '<span class="pill ok">Đã sửa hết</span>') + '</div>' +
+          x.loi.map(function (f) { var ten = [f['Loại lỗi'], f.SKU ? tenGon(f.SKU) : ''].filter(Boolean).join(': '), xg = daXong(f);
+            return '<div class="dp-cho"><span' + (xg ? ' class="sub"' : '') + '>' + (xg ? '✓ ' : '') + esc(ten) + (xg ? ' · đã sửa' + (f['Ngày xử lý'] ? ' ' + fmtDate(f['Ngày xử lý']) : '') : '') + '</span>' +
+              (!xg ? '<button type="button" class="btn" data-dp="sua-loi" data-id="' + esc(v.ID) + '" data-loi="' + esc(f.ID) + '">Đã sửa</button>' : vuaSua[f.ID] ? '<button type="button" class="btn" data-dp="hoan-tac" data-id="' + esc(v.ID) + '" data-loi="' + esc(f.ID) + '">Hoàn tác</button>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</details>';
+  }
+  async function datSua(id, ds, ngay) {   // ds: các dòng lỗi; ngay rỗng = hoàn tác
+    if (dangLuu) return; dangLuu = true;
+    var web = luot.find(function (p) { return p.id === id; }), khoa = KHOA + (web ? id : 'sua:' + id), r, moi, luc = new Date().toISOString();
+    document.querySelectorAll('#dp-con-loi button').forEach(function (b) { b.disabled = true; });
+    try {   // đọc lại bản mới nhất rồi mới sửa, để không đè lên phần người khác vừa lưu
+      r = await sb.from('tai_lieu_noi_bo').select('khoa,du_lieu').eq('khoa', khoa).maybeSingle(); if (r.error) throw r.error;
+      if (web) {
+        if (!r.data) throw new Error('lượt này đã bị xóa');
+        var k = ds.map(khoaLoi); moi = r.data.du_lieu;
+        moi.loi.forEach(function (l) { if (k.indexOf(l.tc + '|' + l.loai + '|' + (l.sku || '')) < 0) return; l.xong = !!ngay; if (ngay) { l.ngay_xong = ngay; l.nguoi_xong = toi; } else { delete l.ngay_xong; delete l.nguoi_xong; } });
+        r = await sb.from('tai_lieu_noi_bo').update({ du_lieu: moi, luc: luc }).eq('khoa', khoa).select('khoa');
+      } else {
+        moi = r.data ? r.data.du_lieu : { sua: {} };
+        ds.forEach(function (f) { if (ngay) moi.sua[f.ID] = { ngay: ngay, nguoi: toi }; else delete moi.sua[f.ID]; });
+        r = await sb.from('tai_lieu_noi_bo').upsert({ khoa: khoa, ten: 'Audit trưng bày: lỗi đã sửa của lượt ' + id, du_lieu: moi, luc: luc }, { onConflict: 'khoa' }).select('khoa');
+      }
+    } catch (e) { r = { error: e }; }
+    dangLuu = false;
+    if (r.error || !(r.data || []).length) { veMo(); bao(loiQuyen(r.error, 'lưu')); return; }
+    if (web) { luot = luot.map(function (p) { return p.id === id ? moi : p; }); if (phieu && phieu.id === id) { phieu.loi.forEach(function (l) { var x = moi.loi.find(function (y) { return y.tc === l.tc && y.loai === l.loai && (y.sku || '') === (l.sku || ''); }); if (x) { l.xong = x.xong; l.ngay_xong = x.ngay_xong; l.nguoi_xong = x.nguoi_xong; } }); vePhieu(); } }
+    else suaCu = suaCu.filter(function (x) { return x.id !== id; }).concat({ id: id, sua: moi.sua });
+    ds.forEach(function (f) { if (ngay) vuaSua[f.ID] = 1; else delete vuaSua[f.ID]; });
+    nap(); bao(ngay ? 'Đã ghi nhận sale sửa ' + ds.length + ' lỗi, ngày ' + fmtDate(ngay) + '.' : 'Đã hoàn tác.', true);
+  }
+  function bamSua(n) {
+    var id = n.dataset.id, o = n.closest('.dp-luot-loi'), ngay = (o.querySelector('input[type="date"]') || {}).value || '', ds = so('findings').filter(function (f) { return f['Visit ID'] === id && (n.dataset.loi ? f.ID === n.dataset.loi : !daXong(f)); });
+    if (n.dataset.dp === 'hoan-tac') return void datSua(id, ds, '');
+    var di = String((ds[0] || {})['Ngày'] || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || ngay > homNay() || ngay < di) return bao('Ngày sửa phải từ ngày audit (' + fmtDate(di) + ') đến hôm nay.');
+    datSua(id, ds, ngay);
+  }
+  function moConLoi(id) {
+    window.showTab('dashboard'); locHt = ''; veMo(); var d = document.getElementById('dp-con-loi'); if (d) d.open = true;
+    var o = document.getElementById('loi-' + id); if (o) o.scrollIntoView({ block: 'center' });
+  }
 
   // ---------- Bảng điểm tháng ----------
   function xepThang(x) { return x.liet ? 'Không đạt' : x.loi === 0 ? 'Xuất sắc' : x.diem >= 80 ? 'Đạt' : x.diem >= 60 ? 'Cần cải thiện' : 'Không đạt'; }
@@ -122,6 +181,7 @@
         oos: tb(a, 'Điểm OOS'), tby: tb(a, 'Điểm trưng bày'), gc: tb(a, 'Điểm giá CTKM'), loi: a.reduce(function (t, v) { return t + v['Số lỗi']; }, 0), diem: tb(a, 'Tổng điểm'), liet: a.filter(function (v) { return v['Lỗi liệt']; }).length };
     }).sort(function (a, b) { return b.diem - a.diem || a.loi - b.loi || a.ten.localeCompare(b.ten, 'vi'); });
     var web = luot.filter(function (p) { return p.ngay.slice(0, 7) === thang; }).sort(function (a, b) { return b.ngay.localeCompare(a.ngay); });
+    var con = function (p) { return p.loi.filter(function (l) { return !l.xong; }).length; };
     var diemV = new Map(vs.map(function (v) { return [v.ID, v]; }));
     var o = function (cls, s, l) { return '<div class="card tile ' + cls + '"><div class="num">' + s + '</div><div class="lbl">' + l + '</div></div>'; };
     document.getElementById('dp-thang').innerHTML = '<div class="dp-cot">' +
@@ -130,8 +190,8 @@
       '<div class="tiles">' + o('', fmtNum(ds.length) + '/' + fmtNum(cua.length), '🏪 Siêu thị đã đi') + o('', fmtNum(vs.length), '📋 Lượt audit') + o('', vs.length ? fmtScore(tb(vs, 'Tổng điểm')) : '—', '⭐ Điểm TB / 100') + o('t-bad', fmtNum(vs.filter(function (v) { return v['Lỗi liệt']; }).length), '⛔ Lượt dính lỗi liệt') + '</div>' +
       '<div class="card"><h2>Bảng điểm ' + esc(fmtMonth(thang).toLowerCase()) + '</h2>' + (ds.length ? '<div class="scroll"><table><thead><tr><th>#</th><th>Siêu thị</th><th>Hệ thống</th><th>Sale</th><th class="n">Lượt</th><th>Ngày đi</th><th class="n">OOS /40</th><th class="n">T.Bày /25</th><th class="n">Giá-CTKM /35</th><th class="n">∑ Lỗi</th><th class="n">Điểm tháng</th><th>Xếp loại</th><th></th></tr></thead><tbody>' +
         ds.map(function (r, i) { var x = xepThang(r); return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.ten) + '</td><td>' + esc(r.ht) + '</td><td>' + esc(r.sale) + '</td><td class="n">' + r.n + '</td><td>' + r.ngay + '</td><td class="n">' + fmtScore(r.oos) + '</td><td class="n">' + fmtScore(r.tby) + '</td><td class="n">' + fmtScore(r.gc) + '</td><td class="n"><span class="' + (r.loi ? 'pos' : 'zero') + '">' + r.loi + '</span></td><td class="n"><b>' + fmtScore(r.diem) + '</b></td><td><span class="pill ' + gradeCls(x) + '">' + x + '</span>' + (r.liet ? '<span class="sub err">' + r.liet + ' lượt lỗi liệt</span>' : '') + '</td><td><button type="button" class="btn" data-dp="them" data-store="' + esc(r.ten) + '">Điền thêm</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Chưa có lượt audit nào trong tháng này.</div>') + '</div>' +
-      (web.length ? '<div class="card"><h2>Lượt đã điền trên web</h2><p class="note">Sửa để cập nhật lỗi đã xử lý hoặc điền lại. Lượt cũ nhắn qua Claude không sửa được ở đây.</p><div class="scroll"><table><thead><tr><th>Ngày</th><th>Khung giờ</th><th>Siêu thị</th><th>Người audit</th><th class="n">Điểm</th><th>Kết quả</th><th></th></tr></thead><tbody>' +
-        web.map(function (p) { var v = diemV.get(p.id) || {}; return '<tr><td>' + fmtDate(p.ngay) + '</td><td>' + esc(p.khung_gio) + '</td><td>' + esc(p.store) + '</td><td>' + esc(p.nguoi || '—') + '</td><td class="n">' + fmtScore(v['Tổng điểm']) + '</td><td><span class="pill ' + gradeCls(v['Xếp loại']) + '">' + esc(v['Xếp loại'] || '—') + '</span></td><td style="white-space:nowrap"><button type="button" class="btn" data-dp="sua" data-id="' + esc(p.id) + '">Sửa</button> <button type="button" class="btn" data-dp="xoa" data-id="' + esc(p.id) + '">Xóa</button></td></tr>'; }).join('') + '</tbody></table></div></div>' : '') + '</div>';
+      (web.length ? '<div class="card"><h2>Lượt đã điền trên web</h2><p class="note">Sale sửa xong lỗi thì bấm Sale đã sửa. Điền sai phiếu thì bấm Sửa phiếu.</p><div class="scroll"><table><thead><tr><th>Ngày</th><th>Khung giờ</th><th>Siêu thị</th><th>Người audit</th><th class="n">Điểm</th><th>Kết quả</th><th></th></tr></thead><tbody>' +
+        web.map(function (p) { var v = diemV.get(p.id) || {}; return '<tr><td>' + fmtDate(p.ngay) + '</td><td>' + esc(p.khung_gio) + '</td><td>' + esc(p.store) + '</td><td>' + esc(p.nguoi || '—') + '</td><td class="n">' + fmtScore(v['Tổng điểm']) + '</td><td><span class="pill ' + gradeCls(v['Xếp loại']) + '">' + esc(v['Xếp loại'] || '—') + '</span></td><td style="white-space:nowrap">' + (con(p) ? '<button type="button" class="btn" data-dp="mo-loi" data-id="' + esc(p.id) + '">✓ Sale đã sửa (' + con(p) + ' lỗi)</button> ' : p.loi.length ? '<span class="pill ok">Đã sửa hết</span> ' : '') + '<button type="button" class="btn" data-dp="sua" data-id="' + esc(p.id) + '">Sửa phiếu</button> <button type="button" class="btn" data-dp="xoa" data-id="' + esc(p.id) + '">Xóa</button></td></tr>'; }).join('') + '</tbody></table></div></div>' : '') + '</div>';
   }
 
   // ---------- Phiếu điền ----------
@@ -284,7 +344,7 @@
   }
   function gomPhieu() {
     return { id: phieu.id || 'nhap', ngay: phieu.ngay, khung_gio: phieu.khung_gio, store: phieu.store, nguoi: String(phieu.nguoi || '').trim(), n_ctkm: phieu.co_km !== 'co' ? 0 : Math.max(0, Math.floor(Number(phieu.n_ctkm) || 0)), ghi_chu: String(phieu.ghi_chu || '').trim(), buoc_id: phieu.buoc_id || '', tin: String(phieu.sau && phieu.sau.length ? phieu.hieu.chu : phieu.tin || '').trim(),
-      loi: phieu.loi.map(function (l) { return { tc: l.tc, loai: l.loai, sku: l.sku || '', xong: !!l.xong }; }) };
+      loi: phieu.loi.map(function (l) { return { tc: l.tc, loai: l.loai, sku: l.sku || '', xong: !!l.xong, ngay_xong: l.ngay_xong, nguoi_xong: l.nguoi_xong }; }) };
   }
   function veDiem() {
     var h = document.getElementById('dp-diem'); if (!h) return;
@@ -364,6 +424,9 @@
     var n = e.target.closest('[data-dp]'); if (!n) return; var v = n.dataset.dp;
     if (v === 'luu') return void luu();
     if (v === 'xoa') return void xoa(n.dataset.id);
+    if (v === 'sua-loi' || v === 'sua-het' || v === 'hoan-tac') return void bamSua(n);
+    if (v === 'loc-loi') { locHt = n.dataset.v; veMo(); return; }
+    if (v === 'mo-loi') return void moConLoi(n.dataset.id);
     if (v === 'chon-cua') { phieu.store = n.dataset.v; phieu.loi = []; phieu.muc = {}; phieu.tay = {}; apTin(); return; }
     if (v === 'chon-ma') { phieu.chon[n.dataset.x] = n.dataset.v; apTin(); return; }
     if (!boDo()) return;
@@ -402,7 +465,7 @@
       dat(d.ma, d.sku, tick.checked ? (sel ? sel.value : MUC[d.ma].loai[0]) : ''); veDiem(); return;
     }
     if ('dpMat' in d) { phieu.loi = phieu.loi.filter(function (l) { return l.loai !== MAT; }); if (t.checked) phieu.loi.push({ tc: 'Trưng bày', loai: MAT, sku: '', xong: false }); if (t.checked) { phieu.muc.tb = 'loi'; document.querySelector('[data-chon="tb"][value="loi"]').checked = true; } phieu.doi = true; veDiem(); return; }
-    if ('dpXong' in d) { phieu.loi[+d.dpXong].xong = t.checked; phieu.doi = true; veDiem(); }
+    if ('dpXong' in d) { var lx = phieu.loi[+d.dpXong]; lx.xong = t.checked; lx.ngay_xong = t.checked ? homNay() : undefined; lx.nguoi_xong = t.checked ? toi : undefined; phieu.doi = true; veDiem(); }
   });
   });
   window.addEventListener('beforeunload', function (e) { if (phieu && phieu.doi) { e.preventDefault(); e.returnValue = ''; } });
@@ -411,6 +474,7 @@
   async function taiLuot() {
     var ra = [], i = 0, r;
     do { r = await sb.from('tai_lieu_noi_bo').select('khoa,du_lieu').like('khoa', 'audit_tb:%').order('khoa').range(i, i + 999); if (r.error) throw r.error; ra = ra.concat(r.data || []); i += 1000; } while ((r.data || []).length === 1000);
+    suaCu = ra.filter(function (x) { return x.khoa.indexOf(KHOA + 'sua:') === 0 && x.du_lieu && x.du_lieu.sua; }).map(function (x) { return { id: x.khoa.slice((KHOA + 'sua:').length), sua: x.du_lieu.sua }; });
     return ra.map(function (x) { return x.du_lieu; }).filter(function (p) { return p && p.id && p.store && p.ngay; });
   }
   async function taiLich() {   // lịch "Audit: cửa hàng · hệ thống · giờ" trong app đã đi

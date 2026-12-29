@@ -62,6 +62,8 @@ html,body{margin:0;background:#f3f9f5;color:#15281c;font-family:var(--font-anthr
       var cols = rows.columns; rows = rows.map(function(r){ var o = {}; cols.forEach(function(c){ o[c] = r[c] === '' ? null : r[c]; }); return o; });
       // danh mục SP kinh doanh có nhiều bản theo ngày áp dụng: [{ tu: '2026-12-01', csv: 'Store,Brand,SKU,Kinh doanh…' }]
       if (k === 'assortment') (RAW.assortment_moi || []).forEach(function(b){ d3.csvParse(b.csv).forEach(function(r){ r['Từ ngày'] = b.tu; rows.push(r); }); });
+      // lỗi của lượt nhập kiểu cũ được báo đã sửa trên web: { mã lỗi: { ngay, nguoi } }
+      if (k === 'findings' && them && them.sua) rows.forEach(function(r){ var x = them.sua[r.ID]; if (x) { r['Trạng thái'] = 'Đã xử lý'; r['Ngày xử lý'] = x.ngay; } });
       if (them && them[k]) rows = rows.concat(them[k]);   // lượt điền trên web
       src[k] = rows; src[k].columns = cols;
     });
@@ -241,7 +243,7 @@ html,body{margin:0;background:#f3f9f5;color:#15281c;font-family:var(--font-anthr
     <div class="grid2">
       <div class="card" id="open-issues">
         <h2>Lỗi chưa xử lý</h2>
-        <p class="note">Còn mở cho tới khi báo đã xử lý.</p>
+        <p class="note">Sale sửa xong thì bấm <b>Đã sửa</b> ở đầu trang Dashboard.</p>
         <div class="scroll">
           <table id="tbl-open" data-source="all_findings">
             <thead><tr><th>Ngày</th><th>Siêu thị</th><th>Sale</th><th>Nội dung</th><th>Lỗi</th><th>Mã</th></tr></thead><tbody></tbody>
@@ -317,7 +319,7 @@ dash.calc('scored_visits', {
       }
       return banDm.get(tu);
     };
-    const describe = (fs) => fs.map(f => [f['Loại lỗi'], f['SKU']].filter(Boolean).join(': ') + (String(f['Trạng thái'] || '').trim().toLowerCase() === 'đã xử lý' ? ' (đã xử lý)' : '')).join('; ');
+    const describe = (fs) => fs.map(f => [f['Loại lỗi'], f['SKU']].filter(Boolean).join(': ') + (String(f['Trạng thái'] || '').trim().toLowerCase() === 'đã xử lý' ? ' (đã sửa' + (f['Ngày xử lý'] ? ' ' + fmtDate(f['Ngày xử lý']) : '') + ')' : '')).join('; ');
     return visits.map(v => {
       const fs = findings.filter(f => f['Visit ID'] === v['ID']);
       const crit = (c) => fs.filter(f => String(f['Tiêu chí']).trim().toLowerCase() === c);
@@ -526,7 +528,7 @@ dash.onData(draw);
 </div>
 
 <script src="audit-doc-tin.js?v=2912"></script>
-<script src="audit-dien-phieu.js?v=2912b"></script>
+<script src="audit-dien-phieu.js?v=2912c"></script>
 <script>
 (async function(){
   var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');

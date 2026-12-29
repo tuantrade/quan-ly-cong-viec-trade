@@ -65,6 +65,8 @@ const BO_MAY = `<script>
       var cols = rows.columns; rows = rows.map(function(r){ var o = {}; cols.forEach(function(c){ o[c] = r[c] === '' ? null : r[c]; }); return o; });
       // danh mục SP kinh doanh có nhiều bản theo ngày áp dụng: [{ tu: '2026-12-01', csv: 'Store,Brand,SKU,Kinh doanh…' }]
       if (k === 'assortment') (RAW.assortment_moi || []).forEach(function(b){ d3.csvParse(b.csv).forEach(function(r){ r['Từ ngày'] = b.tu; rows.push(r); }); });
+      // lỗi của lượt nhập kiểu cũ được báo đã sửa trên web: { mã lỗi: { ngay, nguoi } }
+      if (k === 'findings' && them && them.sua) rows.forEach(function(r){ var x = them.sua[r.ID]; if (x) { r['Trạng thái'] = 'Đã xử lý'; r['Ngày xử lý'] = x.ngay; } });
       if (them && them[k]) rows = rows.concat(them[k]);   // lượt điền trên web
       src[k] = rows; src[k].columns = cols;
     });
@@ -76,7 +78,7 @@ const BO_MAY = `<script>
 
 // Phép chấm scored_visits trong audit-mt.html đã sửa để dùng dmTheoNgay (danh mục theo ngày): ghép lại từ bản xuất mới thì phải giữ phần đó.
 const NAP = `<script src="audit-doc-tin.js?v=2912"></script>
-<script src="audit-dien-phieu.js?v=2912b"></script>
+<script src="audit-dien-phieu.js?v=2912c"></script>
 <script>
 (async function(){
   var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');
