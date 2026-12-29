@@ -52,11 +52,19 @@ const BO_MAY = `<script>
     params: function(){ return {}; }, setParams: function(){}, resetParams: function(){}, refresh: function(){},
     colors: ['#1e8a4c','#d99a2b','#b93a2f','#2f6fb3']
   };
+  // Danh mục SP kinh doanh đang áp dụng vào 1 ngày: bản mới nhất có "Từ ngày" không sau ngày đó
+  window.dmTheoNgay = function(assortment, ngay){
+    var tu = ''; ngay = String(ngay || '').slice(0, 10);
+    assortment.forEach(function(r){ var t = r['Từ ngày'] || ''; if (t <= ngay && t > tu) tu = t; });
+    return assortment.filter(function(r){ return (r['Từ ngày'] || '') === tu; });
+  };
   window.__napAudit = function(RAW, them){
     src = {}; cache = {};
     ['visits','findings','stores','assortment'].forEach(function(k){
       var rows = d3.csvParse(String(RAW[k] || '').replace(/^\\ufeff/, ''));
       var cols = rows.columns; rows = rows.map(function(r){ var o = {}; cols.forEach(function(c){ o[c] = r[c] === '' ? null : r[c]; }); return o; });
+      // danh mục SP kinh doanh có nhiều bản theo ngày áp dụng: [{ tu: '2026-12-01', csv: 'Store,Brand,SKU,Kinh doanh…' }]
+      if (k === 'assortment') (RAW.assortment_moi || []).forEach(function(b){ d3.csvParse(b.csv).forEach(function(r){ r['Từ ngày'] = b.tu; rows.push(r); }); });
       if (them && them[k]) rows = rows.concat(them[k]);   // lượt điền trên web
       src[k] = rows; src[k].columns = cols;
     });
@@ -66,7 +74,9 @@ const BO_MAY = `<script>
 })();
 </script>`;
 
-const NAP = `<script src="audit-dien-phieu.js"></script>
+// Phép chấm scored_visits trong audit-mt.html đã sửa để dùng dmTheoNgay (danh mục theo ngày): ghép lại từ bản xuất mới thì phải giữ phần đó.
+const NAP = `<script src="audit-doc-tin.js"></script>
+<script src="audit-dien-phieu.js"></script>
 <script>
 (async function(){
   var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');
