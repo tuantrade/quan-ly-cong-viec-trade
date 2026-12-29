@@ -201,14 +201,40 @@
     var n = rieng ? ds.length : new Set(a.map(function (r) { return r.SKU; })).size || 1;   // mẫu số % lỗi, giống phép chấm
     return { rieng: rieng, n: n, tu: (a[0] || {})['Từ ngày'] || '', ds: ds.filter(function (r) { if (!r.SKU || thay[r.SKU]) return false; thay[r.SKU] = 1; return true; }) };
   }
+  // ---------- CTKM đang chạy: sheet "CẬP NHẬT CTKM KÊNH MT" (script đồng bộ vào bộ số ctkm_chot) ----------
+  var ctkm = null;   // null = chưa đọc được sheet, tự khai số mã như cũ
+  var LUAT_MA = [['matchalatte', /matcha.*(latte|tranchau)/], ['suamatcha', /suamatcha/], ['truyenthong', /truyenthong/], ['xotkimquat', /xotkimquat|kimquatmorung/], ['muoikimquat', /muoi(ot)?kimquat/], ['trakimquat', /trakimquat|kimquatmatong/],
+    ['xototchanh', /xototchanh|otchanhmorung/], ['muoiotchanh', /muoi(ot)?chanh/], ['khoquet', /khoquet/], ['tieuxanh', /xottieuxanh/], ['mamruoc', /mamruoc/], ['phomai', /phomai/], ['botoi', /botoi/], ['trungmuoi', /trungmuoi/],
+    ['bidao', /bidao/], ['camoi', /camoi/], ['thomdua', /thomdua/], ['dau', /tradau/], ['mangcau', /mangcau/], ['gung', /tragung/], ['dao', /tra(vi)?dao/], ['oihong', /oihong/],
+    ['comga', /comga/], ['cachung', /cachung/], ['thitnuong', /thitnuong/], ['cakho', /cakho/], ['tomkho', /tomkho/], ['lau', /lauthaomoc/]];
+  function khoaMa(s) { s = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]/g, ''); var l = LUAT_MA.find(function (x) { return x[1].test(s); }); return l ? l[0] : ''; }
+  function khoaHt(s) { s = gon(s); return /food|finelife/.test(s) ? '' : /coop/.test(s) ? 'Co.op' : /bigc|^go/.test(s) ? 'GO' : /lotte/.test(s) ? 'Lotte' : /emart/.test(s) ? 'Emart' : ''; }
+  function kmCua(store, ngay) {   // → { sp: [{sku, giam, ky, den}], ngoai: [tên], la: [tên] } ; null nếu chưa có số
+    if (!ctkm || !store) return null;
+    var ht = (so('stores').find(function (s) { return s.Store === store; }) || {})['Hệ thống'], cua = ctkm.filter(function (r) { return khoaHt(r.he_thong) === ht; });
+    if (!cua.length) return null;
+    var ma = {}, ra = { sp: [], ngoai: [], la: [] }; skuCua(store, ngay).ds.forEach(function (r) { ma[khoaMa(r.SKU)] = r.SKU; });
+    cua.filter(function (r) { return r.ntd_tu <= ngay && r.ntd_den >= ngay; }).forEach(function (r) {
+      var k = khoaMa(r.san_pham), sku = ma[k], g = Number(r.co_cau), ds;
+      if (!sku) { ds = k ? ra.ngoai : ra.la; if (ds.indexOf(r.san_pham) < 0) ds.push(r.san_pham); return; }
+      if (!ra.sp.some(function (x) { return x.sku === sku; })) ra.sp.push({ sku: sku, giam: g > 0 && g < 1 ? 'giảm ' + fmtScore(g * 100) + '%' : String(r.co_cau || ''), ky: r.ky, den: r.ntd_den });
+    });
+    return ra;
+  }
+  function dienKm() {   // chưa sửa tay thì lấy có / không CTKM và số mã theo sheet
+    var km = phieu.id ? null : kmCua(phieu.store, phieu.ngay), t = phieu.hieu; if (!km) return;
+    var them = loiMuc('km').filter(function (l) { return !km.sp.some(function (x) { return x.sku === l.sku; }); }).length;
+    if (!phieu.tay.co_km) phieu.co_km = t && t.km === 'khong' && !phieu.kmHet ? 'khong' : km.sp.length + them || (t && t.nKm) ? 'co' : 'khong';
+    if (!phieu.tay.n_ctkm) phieu.n_ctkm = phieu.co_km !== 'co' ? '' : t && t.nKm ? t.nKm : km.sp.length + them || '';
+  }
   function moPhieu(p) {
-    phieu = Object.assign({ id: '', ngay: homNay(), khung_gio: 'Sáng', store: '', nguoi: toi, n_ctkm: '', ghi_chu: '', buoc_id: '', loi: [], doi: false, muc: {}, co_km: '', tin: '' }, p || {}, { tay: {}, cu: {}, chon: {}, bo: {}, hieu: null });
+    phieu = Object.assign({ id: '', ngay: homNay(), khung_gio: 'Sáng', store: '', nguoi: toi, n_ctkm: '', ghi_chu: '', buoc_id: '', loi: [], doi: false, muc: {}, co_km: '', tin: '' }, p || {}, { tay: {}, cu: {}, chon: {}, bo: {}, van: {}, kmHet: false, hieu: null });
     phieu.loi = phieu.loi.map(function (l) { return Object.assign({}, l); });
     if (phieu.id) {   // mở lại phiếu cũ: suy ra phần nào Đạt, phần nào có lỗi
       phieu.muc = {}; Object.keys(MUC).forEach(function (k) { phieu.muc[k] = loiMuc(k).length || (k === 'tb' && phieu.loi.some(function (l) { return l.loai === MAT; })) ? 'loi' : 'dat'; });
       phieu.co_km = phieu.n_ctkm ? 'co' : 'khong';
     } else phieu.muc = {};
-    bao(''); window.showTab('dashboard'); veNhanh(); if (!phieu.id && phieu.tin) apTin(); else vePhieu();
+    bao(''); window.showTab('dashboard'); veNhanh(); if (!phieu.id && phieu.tin) apTin(); else { dienKm(); vePhieu(); }
     document.getElementById(phieu.id ? 'dp-phieu' : 'dp-nhanh').scrollIntoView({ block: 'start' });
     var o = document.getElementById('dp-tin'); if (o) o.focus({ preventScroll: true });
   }
@@ -221,13 +247,17 @@
   }
   function apTin() {
     clearTimeout(henTin); henTin = 0;
-    var kho = { stores: so('stores'), assortment: window.dmTheoNgay(so('assortment'), phieu.ngay), homNay: homNay(), chon: phieu.chon }, ds = window.docTinAudit(phieu.tin, kho), t = ds[0], cu = phieu.cu, ten = '';
+    var kho = { stores: so('stores'), assortment: window.dmTheoNgay(so('assortment'), phieu.ngay), homNay: homNay(), chon: phieu.chon, van: phieu.van }, ds = window.docTinAudit(phieu.tin, kho), t = ds[0], cu = phieu.cu, ten = '';
     if (t && t.ngay && t.ngay !== cu.ngay && t.ngay !== phieu.ngay) { phieu.ngay = t.ngay; kho.assortment = window.dmTheoNgay(so('assortment'), phieu.ngay); ds = window.docTinAudit(phieu.tin, kho); t = ds[0]; }   // tin ghi ngày khác: xét mã theo danh mục của ngày đó
     phieu.doi = true; phieu.hieu = t || null; phieu.sau = ds.slice(1);
     // Ô nào tin mới nhắc tới thì điền; ô đã sửa tay giữ nguyên tới khi tin đổi
     if (t && t.store && t.store !== cu.store) { if (phieu.buoc_id && phieu.store && phieu.store !== t.store) ten = t.store; else if (phieu.store !== t.store) { phieu.store = t.store; phieu.loi = []; phieu.muc = {}; phieu.tay = {}; phieu.co_km = ''; phieu.n_ctkm = ''; } }
     else if (t && !t.store && t.goiY.length && phieu.store && phieu.store === cu.store) phieu.store = '';
-    if (t && phieu.store && t.store !== phieu.store) { kho.cua = phieu.store; t = phieu.hieu = window.docTinAudit(phieu.tin, kho)[0]; }   // siêu thị chọn tay: xét mã theo danh mục của siêu thị đó
+    var ds1 = t, km = phieu.store ? kmCua(phieu.store, phieu.ngay) : null;
+    if (t && phieu.store && (t.store !== phieu.store || km)) {   // siêu thị chọn tay: xét mã theo danh mục của siêu thị đó; CTKM: xét theo sheet
+      if (t.store !== phieu.store) kho.cua = phieu.store; if (km) kho.km = km.sp.map(function (x) { return x.sku; });
+      t = phieu.hieu = window.docTinAudit(phieu.tin, kho)[0]; if (ds1.store) t.store = ds1.store;
+    }
     phieu.lechLich = ten || (t && t.store && phieu.buoc_id && phieu.store !== t.store ? t.store : '');
     if (t && t.gio && t.gio !== cu.gio) phieu.khung_gio = t.gio;
     var ghi = t ? t.ghiChu.join('. ') : ''; if (phieu.ghi_chu === (cu.ghi || '')) phieu.ghi_chu = ghi;
@@ -235,10 +265,16 @@
     // Lỗi đọc từ tin thay cho lỗi của lần đọc trước; lỗi đánh dấu tay giữ lại
     phieu.loi = phieu.loi.filter(function (l) { return !l.tin; });
     if (t) t.loi.forEach(function (l) { if (phieu.tay[l.muc] === 'dat' || phieu.bo[l.muc + '|' + l.sku] || loiMuc(l.muc).some(function (x) { return x.sku === l.sku; })) return; phieu.loi.push({ tc: MUC[l.muc].tc, loai: l.loai, sku: l.sku, xong: false, tin: true }); });
+    var chung = t && km && t.chuaRo.find(function (c) { return c.km; });   // "thiếu bảng giá khuyến mãi" không ghi mã: chọn trong các mã đang chạy
+    if (t) t.chonKm = chung ? chung.loai : '';
+    phieu.loi = phieu.loi.filter(function (l) { return !l.chonKm || (chung && l.loai === chung.loai && kho.km.indexOf(l.sku) >= 0); });
+    if (chung && loiMuc('km').some(function (l) { return l.chonKm; })) t.chuaRo = t.chuaRo.filter(function (c) { return !c.km; });
+    if (phieu.kmHet && km) km.sp.forEach(function (x) { if (!loiMuc('km').some(function (l) { return l.sku === x.sku; })) phieu.loi.push({ tc: MUC.km.tc, loai: KM[0], sku: x.sku, xong: false, tin: true }); });
     if (t && t.mat && !phieu.loi.some(function (l) { return l.loai === MAT; })) phieu.loi.push({ tc: 'Trưng bày', loai: MAT, sku: '', xong: false, tin: true });
     var coTin = !!(t && phieu.tin.trim());
     if (!phieu.tay.co_km) phieu.co_km = coTin ? t.km || 'khong' : '';
     if (!phieu.tay.n_ctkm) phieu.n_ctkm = coTin && t.nKm ? t.nKm : '';
+    if (coTin) dienKm();
     ['oos', 'tb', 'gia', 'km'].forEach(function (k) {
       if (phieu.tay[k]) return;
       phieu.muc[k] = !coTin || (k === 'km' && phieu.co_km !== 'co') ? '' : loiMuc(k).length || (k === 'tb' && phieu.loi.some(function (l) { return l.loai === MAT; })) ? 'loi' : 'dat';
@@ -253,7 +289,14 @@
     return '<details class="dp-sp"' + (dongSp ? '' : ' open') + '><summary>' + (skHt.rieng ? skHt.n + ' sản phẩm đang kinh doanh tại đây' : 'Chưa có danh sách riêng, đang tính cả ' + skHt.n + ' sản phẩm') + (skHt.tu ? ' (từ ' + fmtDate(skHt.tu) + ')' : '') + '</summary>' + Object.keys(theo).map(function (b) {
       return '<p><b>' + esc(b) + ' (' + theo[b].length + ')</b></p><ul>' + theo[b].map(function (s) { return '<li' + (loi[s] ? ' class="loi"' : '') + '>' + (loi[s] ? '✗ ' : '') + esc(tenGon(s)) + (loi[s] ? ': ' + esc(loi[s].join(', ')) : '') + '</li>'; }).join('') + '</ul>'; }).join('') + '</details>';
   }
-  var dongSp = false;
+  var dongSp = false, dongKm = false;
+  function htmlKm(km) {   // mã đang chạy CTKM theo sheet
+    if (!km) return '<p class="note" style="margin-top:8px">Chưa có dữ liệu CTKM của hệ thống này từ sheet, hãy tự ghi số mã.</p>';
+    if (!km.sp.length && !km.ngoai.length && !km.la.length) return '<p class="note" style="margin-top:8px">Sheet CTKM: không có mã nào chạy ở đây ngày ' + fmtDate(phieu.ngay) + '.</p>';
+    return '<details class="dp-sp dp-km"' + (dongKm ? '' : ' open') + '><summary>' + km.sp.length + ' mã đang chạy CTKM ngày ' + fmtDate(phieu.ngay) + ' (theo sheet CẬP NHẬT CTKM)</summary><ul>' + km.sp.map(function (x) { var l = loiMuc('km').find(function (y) { return y.sku === x.sku; });
+      return '<li' + (l ? ' class="loi"' : '') + '>' + (l ? '✗ ' : '') + esc(tenGon(x.sku)) + (x.giam ? ', ' + esc(x.giam) : '') + ', kỳ ' + esc(x.ky) + ' đến ' + fmtDate(x.den) + (l ? ': ' + esc(l.loai.toLowerCase()) : '') + '</li>'; }).join('') + '</ul>' +
+      (km.ngoai.length ? '<p>Có trong sheet nhưng siêu thị này không kinh doanh, không tính: ' + esc(km.ngoai.join(', ')) + '.</p>' : '') + (km.la.length ? '<p><b>Tên trong sheet chưa nhận ra, chưa tính:</b> ' + esc(km.la.join(', ')) + '.</p>' : '') + '</details>';
+  }
   function veHieu(v) {   // phần "đã hiểu" ngay dưới ô gõ
     var h = document.getElementById('dp-hieu'); if (!h) return; var t = phieu.hieu;
     if (!t || !phieu.tin.trim()) { h.innerHTML = ''; return; }
@@ -263,13 +306,20 @@
     if (phieu.lechLich) li.push('<span class="hoi">Tin ghi ' + esc(phieu.lechLich) + ' nhưng phiếu đang theo lịch của ' + esc(phieu.store) + '.</span>');
     var g = {}; phieu.loi.forEach(function (l) { (g[l.loai] = g[l.loai] || []).push(l.sku); });
     Object.keys(g).forEach(function (k) { li.push('✗ <b>' + esc(k) + '</b>' + (g[k][0] ? ': ' + g[k].map(esc).join('; ') : '')); });
-    t.chuaRo.forEach(function (c) { li.push('<span class="hoi">' + (!c.loai ? '“' + esc(c.chu) + '”: chưa rõ bị lỗi gì' : c.ung.length ? esc(c.loai) + ' “' + esc(c.chu) + '” là mã nào? Bấm chọn:' : esc(c.loai) + ': chưa ghi mã nào') + '</span>' + (c.ung.length ? nut(c.ung, 'chon-ma', c.chu) : '')); });
+    t.chuaRo.forEach(function (c) { if (c.km && t.chonKm) return; li.push('<span class="hoi">' + (!c.loai ? '“' + esc(c.chu) + '”: chưa rõ bị lỗi gì' : c.ung.length ? esc(c.loai) + ' “' + esc(c.chu) + '” là mã nào? Bấm chọn:' : esc(c.loai) + ': chưa ghi mã nào') + '</span>' + (c.ung.length ? nut(c.ung, 'chon-ma', c.chu) : '')); });
+    var km = phieu.store ? kmCua(phieu.store, phieu.ngay) : null, coKm = function (s) { return loiMuc('km').some(function (l) { return l.sku === s; }); };
+    if (km && t.chonKm && km.sp.length) li.push('<span class="hoi">' + esc(t.chonKm) + ' mã nào? Đang chạy ' + km.sp.length + ' mã, bấm chọn (được nhiều mã):</span><div class="dp-goi">' + km.sp.map(function (x) { return '<button type="button" class="btn' + (coKm(x.sku) ? ' on' : '') + '" aria-pressed="' + coKm(x.sku) + '" data-dp="chon-km" data-v="' + esc(x.sku) + '">' + esc(tenGon(x.sku)) + '</button>'; }).join('') + '<button type="button" class="btn" data-dp="chon-km" data-v="">Tất cả ' + km.sp.length + ' mã</button></div>');
+    if (km && t.chonKm && !km.sp.length) li.push('<span class="hoi">Sheet CTKM không có mã nào đang chạy ở đây ngày ' + fmtDate(phieu.ngay) + '.</span>');
+    (t.kmLa || []).forEach(function (c) { li.push('<span class="hoi">' + esc(c.loai) + ' “' + esc(c.ung.length ? c.ung.map(tenGon).join(', ') : c.chu) + '”: sheet CTKM không có mã này đang chạy ngày ' + fmtDate(phieu.ngay) + ', nên không trừ điểm.</span>' + (c.ung.length === 1 ? '<div class="dp-goi"><button type="button" class="btn" data-dp="van-km" data-v="' + esc(c.ung[0]) + '">Vẫn tính lỗi</button></div>' : '')); });
+    if (km && km.sp.length && t.km === 'khong' && !phieu.kmHet && phieu.co_km === 'khong') li.push('<span class="hoi">Tin ghi không có CTKM, nhưng sheet có ' + km.sp.length + ' mã đang chạy ở hệ thống này. Siêu thị chưa triển khai?</span><div class="dp-goi"><button type="button" class="btn" data-dp="km-het">Tính thiếu cả ' + km.sp.length + ' mã</button></div>');
+    if (km && t.nKm && t.nKm !== km.sp.length) li.push('<span class="sub">Tin ghi ' + t.nKm + ' mã CTKM, sheet có ' + km.sp.length + ' mã. Đang tính theo tin.</span>');
     t.ghiChu.forEach(function (c) { li.push('<span class="sub">Đưa vào ghi chú, không trừ điểm: ' + esc(c) + '</span>'); });
     if (phieu.co_km === 'co' && !Number(phieu.n_ctkm)) li.push('<span class="hoi">Có bao nhiêu SKU đang chạy CTKM? Gõ thêm, VD: 8 mã CTKM</span>');
     var dat = ['oos', 'tb', 'gia', 'km'].filter(function (k) { return phieu.muc[k] === 'dat' && !t.chuaRo.some(function (c) { return !c.loai || MUC[k].loai.indexOf(c.loai) >= 0; }); }).map(function (k) { return MUC[k].ten; });
     if (dat.length) li.push('<span class="sub">✓ Đang tính Đạt: ' + dat.join(', ') + (phieu.co_km === 'khong' ? '. Không có CTKM' : '') + '</span>');
     if (phieu.sau && phieu.sau.length) li.push('<span class="sub">Tin còn ' + phieu.sau.length + ' siêu thị nữa: ' + phieu.sau.map(function (x) { return esc(x.store || x.ten); }).join(', ') + '. Lưu xong phiếu này sẽ mở tiếp.</span>');
-    h.innerHTML = '<ul>' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + (v ? '<div class="dp-nhanh-cuoi"><span><b>' + fmtScore(v['Tổng điểm']) + '</b>/100 ' + (t.chuaRo.length ? '<span class="pill warn">Tạm tính, còn ' + t.chuaRo.length + ' chỗ chưa rõ</span>' : '<span class="pill ' + gradeCls(v['Xếp loại']) + '">' + v['Xếp loại'] + '</span>') + '</span><button type="button" class="dp-nut" data-dp="luu">Lưu phiếu audit</button></div><p class="note" style="margin:8px 0 0">' + cachTinh(v) + '</p>' : '') + (phieu.store ? htmlSp() : '');
+    h.innerHTML = '<ul>' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + (v ? '<div class="dp-nhanh-cuoi"><span><b>' + fmtScore(v['Tổng điểm']) + '</b>/100 ' + (t.chuaRo.length ? '<span class="pill warn">Tạm tính, còn ' + t.chuaRo.length + ' chỗ chưa rõ</span>' : '<span class="pill ' + gradeCls(v['Xếp loại']) + '">' + v['Xếp loại'] + '</span>') + '</span><button type="button" class="dp-nut" data-dp="luu">Lưu phiếu audit</button></div><p class="note" style="margin:8px 0 0">' + cachTinh(v) + '</p>' : '') + (phieu.store ? htmlSp() + htmlKm(km) : '');
+    var dk = h.querySelector('.dp-km'); if (dk) dk.addEventListener('toggle', function () { dongKm = !dk.open; });
     var sp = h.querySelector('.dp-sp'); if (sp) sp.addEventListener('toggle', function () { dongSp = !sp.open; });
   }
   function cachTinh(v) {   // vì sao ra điểm này
@@ -295,7 +345,11 @@
   }
   function htmlDs(k) {
     var cu = new Map(loiMuc(k).map(function (l) { return [l.sku, l.loai]; })), theo = {}, m = MUC[k];
-    skHt.ds.forEach(function (r) { (theo[r.Brand || 'Khác'] = theo[r.Brand || 'Khác'] || []).push(r.SKU); });
+    var km = k === 'km' ? kmCua(phieu.store, phieu.ngay) : null;
+    if (km) {   // CTKM: mã đang chạy theo sheet lên đầu
+      var a = 'Đang chạy CTKM theo sheet', b = 'Không có CTKM trong sheet', chay = km.sp.map(function (x) { return x.sku; });
+      if (chay.length) theo[a] = chay; theo[b] = skHt.ds.map(function (r) { return r.SKU; }).filter(function (s) { return chay.indexOf(s) < 0; });
+    } else skHt.ds.forEach(function (r) { (theo[r.Brand || 'Khác'] = theo[r.Brand || 'Khác'] || []).push(r.SKU); });
     cu.forEach(function (_, sku) { if (!skHt.ds.some(function (r) { return r.SKU === sku; })) (theo['Không còn trong danh mục'] = theo['Không còn trong danh mục'] || []).push(sku); });
     return '<div class="dp-ds" data-ds="' + k + '">' + Object.keys(theo).map(function (b) {
       return '<div class="dp-brand">' + esc(b) + '</div>' + theo[b].map(function (x) {
@@ -428,6 +482,13 @@
     if (v === 'loc-loi') { locHt = n.dataset.v; veMo(); return; }
     if (v === 'mo-loi') return void moConLoi(n.dataset.id);
     if (v === 'chon-cua') { phieu.store = n.dataset.v; phieu.loi = []; phieu.muc = {}; phieu.tay = {}; apTin(); return; }
+    if (v === 'chon-km') {
+      var kmv = kmCua(phieu.store, phieu.ngay), loai = phieu.hieu.chonKm, co = function (s) { return loiMuc('km').find(function (l) { return l.sku === s; }); };
+      (n.dataset.v ? [n.dataset.v] : kmv.sp.map(function (x) { return x.sku; })).forEach(function (s) { var l = co(s); if (l && n.dataset.v) phieu.loi = phieu.loi.filter(function (x) { return x !== l; }); else if (!l) phieu.loi.push({ tc: MUC.km.tc, loai: loai, sku: s, xong: false, chonKm: true }); });
+      apTin(); return;
+    }
+    if (v === 'van-km') { phieu.van[n.dataset.v] = 1; apTin(); return; }
+    if (v === 'km-het') { phieu.kmHet = true; apTin(); return; }
     if (v === 'chon-ma') { phieu.chon[n.dataset.x] = n.dataset.v; apTin(); return; }
     if (!boDo()) return;
     if (v === 'dong') { phieu = null; vePhieu(); bao(''); }
@@ -448,10 +509,11 @@
       phieu.ht = t.value; phieu.store = ''; phieu.loi = []; phieu.muc = {}; phieu.co_km = ''; phieu.n_ctkm = ''; phieu.tay = {}; phieu.bo = {}; phieu.doi = true; vePhieu();
       var oCua = document.querySelector('[data-p="store"]'); if (oCua) oCua.focus(); return;
     }
+    if (d.p === 'ngay' && phieu.store && !phieu.id) { if (phieu.tin) apTin(); else { dienKm(); vePhieu(); } return; }   // CTKM và danh mục theo ngày đi
     if (d.p === 'ngay' && phieu.store && skuCua(phieu.store, phieu.ngay).tu !== skHt.tu) { if (phieu.tin && !phieu.id) apTin(); else vePhieu(); return; }   // sang ngày dùng bản danh mục khác
     if (d.p === 'store') {
       if (phieu.loi.length && !confirm('Đổi siêu thị sẽ bỏ các lỗi đã đánh dấu. Tiếp tục?')) { t.value = phieu.store; return; }
-      phieu.store = t.value; phieu.loi = []; phieu.muc = {}; phieu.co_km = ''; phieu.n_ctkm = ''; phieu.doi = true; phieu.tay = {}; phieu.bo = {}; if (phieu.tin && !phieu.id) apTin(); else vePhieu(); return;
+      phieu.store = t.value; phieu.loi = []; phieu.muc = {}; phieu.co_km = ''; phieu.n_ctkm = ''; phieu.doi = true; phieu.tay = {}; phieu.bo = {}; phieu.van = {}; phieu.kmHet = false; if (phieu.tin && !phieu.id) apTin(); else { dienKm(); vePhieu(); } return;
     }
     if (d.chon) {
       phieu.doi = true; phieu.tay[d.chon] = t.value;
@@ -489,6 +551,7 @@
   window.__moDienAudit = async function (client, ten, du) {
     sb = client; toi = ten; goc = du;
     try { luot = await taiLuot(); } catch (e) { bao('Chưa tải được các lượt đã điền trên web: ' + (e.message || e) + '. Hãy tải lại trang trước khi điền.'); }
+    try { var ck = await sb.from('bo_so_tinh_san').select('du_lieu').eq('bo_so', 'ctkm_chot').maybeSingle(); if (ck.error) throw ck.error; ctkm = Array.isArray((ck.data || {}).du_lieu) && ck.data.du_lieu.length ? ck.data.du_lieu : null; } catch (e) { console.warn('Chưa đọc được sheet CTKM', e); }
     nap(); dash.onData(ve);
     if (window.__hashDau === '#diem-thang') window.showTab('diem-thang');   // link cũ #dien-audit mở Dashboard
     try {

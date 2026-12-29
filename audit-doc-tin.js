@@ -34,7 +34,7 @@
   ma('ca kho lang vu dai|ca kho vu dai|ca kho|vu dai', 'ca kho'); ma('tom kho tau|tom kho', 'tom kho'); ma('lau thao moc|thao moc|=lẩu', 'lau thao moc');
   MA.sort(function (a, b) { return b.t.length - a.t.length; });
   var NHOM = [['x2hc', ['com ga da gion', 'ca chung tuong', 'thit nuong']], ['vlmq', ['ca kho', 'tom kho', 'lau thao moc']], ['ma bay', 'ma bay'], ['gungon', 'gungon'], ['guyumi', 'guyumi'], ['wil', 'wil']];
-  var KM = '(?:ctkm|khuyen mai|giam gia)', KO = '(?:thieu|khong co|khong thay|chua co|chua|khong|mat)';
+  var KM = '(?:(?:ct )?ctkm|(?:chuong trinh )?(?:khuyen mai|giam gia))', KO = '(?:thieu|khong co|khong thay|chua co|chua|khong|mat)';
   // Thứ tự quan trọng: câu dài, câu phủ định đứng trước.
   var CAU = [
     ['CON', '(?:sap|gan) het(?: hang)?|chi con|con(?= (?:\\d|it |nhieu |du ))'], ['LA', 'het (?:han|date|hsd)|hau het'],
@@ -42,7 +42,7 @@
     ['OK', 'khong (?:co |bi )?(?:het hang|het|thieu|loi|sai)(?: gi| hang| ma nao)?|(?:day )?du(?: hang| bang gia| gia| facing| posm| tem)?|full(?: hang)?|ok|oke|on|=đạt|trung bay (?:tot|dep|dung)'],
     ['MAT', 'mat vi tri(?: trung bay)?(?: da)?(?: thue)?'],
     ['temkm', KO + ' tem gia ' + KM + '|' + KO + ' tem(?! gia)(?: ' + KM + ')?'], ['posm', KO + ' (?:posm|wobbler|standee|poster|hanger)(?: ' + KM + ')?'],
-    ['giakm', KO + ' (?:bang |the |nhan )?gia ' + KM + '|(?:thieu|mat) (?:bang )?' + KM + '|' + KO + ' bang ' + KM],
+    ['giakm', '(?:' + KO + '|chua (?:len|gan|treo|doi|thay|cap nhat)) (?:bang |the |nhan )?gia ' + KM + '|(?:bang |the |nhan )?gia ' + KM + ' (?:bi |dang |con |deu )*(?:thieu|mat|khong co|chua co)|(?:thieu|mat) (?:bang )?' + KM + '|' + KO + ' bang ' + KM],
     ['gia', KO + ' (?:bang gia|the gia|tem gia|nhan gia|gia(?! vi))|bang gia (?:bi )?(?:thieu|mat)'],
     ['saigia', '(?:sai|lech|nham|khong dung) (?:bang )?gia(?! vi)(?: ' + KM + ')?|gia (?:bi )?(?:sai|lech)'],
     ['vitri', 'sai vi tri|(?:de |xep )?sai (?:cho|ke)|khong dung (?:vi tri|cho)'], ['pog', '(?:sai|khong dung|khong theo) (?:pog|trung bay|so do)|trung bay (?:sai|khong dung)(?: pog)?'],
@@ -63,7 +63,7 @@
   function donCua(s) {
     s = s.normalize('NFC').toLowerCase()
       .replace(/co[\s.\-]*op[\s.\-]*(food(?![\p{L}])|finelife)|king\s*food|win\s*mart\+?|bách hóa xanh|bhx|mega market|family\s*mart|ministop/gu, ' khac ')
-      .replace(/co[\s.\-]*op[\s\-]*(mart|xtra)?/gu, ' coop ').replace(/big\s*c(?![\p{L}])/gu, ' bigc ').replace(/e[\s\-]*mart/gu, ' emart ').replace(/lotte\s*mart/gu, ' lotte ');
+      .replace(/co[\s.\-]*op[\s\-]*(mart|xtra)?/gu, ' coop ').replace(/big\s*c(?![\p{L}])/gu, ' bigc ').replace(/(?<!\p{L})e[\s\-]*mart/gu, ' emart ').replace(/lotte\s*mart/gu, ' lotte ');
     return s;
   }
   function dsCua(stores) {
@@ -119,7 +119,7 @@
     var goc = donCua(String(chu || '')), cua = dsCua(kho.stores), skus = kho.assortment.map(function (r) { return r.SKU; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     var coDau = bo(goc) !== goc, homNay = kho.homNay, ra = [], nay = null, chung = { ngay: '', gio: '' };
     var ma = function (mau) { return skus.filter(function (s) { return bo(s).replace(/\s+/g, ' ').indexOf(mau) >= 0; }); };
-    var moi = function () { nay = { chu: '', store: '', goiY: [], ten: '', ngay: chung.ngay, gio: chung.gio, loi: [], mat: false, km: '', nKm: 0, chuaRo: [], ghiChu: [], che: null, cho: [], treo: null }; ra.push(nay); };
+    var moi = function () { nay = { chu: '', store: '', goiY: [], ten: '', ngay: chung.ngay, gio: chung.gio, loi: [], mat: false, km: '', nKm: 0, chuaRo: [], ghiChu: [], kmLa: [], che: null, cho: [], treo: null }; ra.push(nay); };
     var lui = function (n) { var d = new Date(homNay + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
     var cuaLa = function () { return kho.cua && nay === ra[0] ? kho.cua : nay.store; };   // kho.cua: siêu thị đã chọn tay cho lượt đầu
     var ban = function (s) { var a = kho.assortment.filter(function (r) { return r.Store === cuaLa() && r['Kinh doanh'] === 'Có'; }); return !a.length || a.some(function (r) { return r.SKU === s; }); };
@@ -127,11 +127,16 @@
       var l = LOI[k]; if (!l) return;
       var coBan = cuaLa() ? ung.filter(ban) : ung, chon = (kho.chon || {})[tuKhoa];
       if (chon && ung.indexOf(chon) >= 0) coBan = [chon];
+      if (l[0] === 'km' && kho.km && coBan.length) {   // kho.km: mã đang chạy CTKM theo sheet
+        var dang = coBan.filter(function (s) { return kho.km.indexOf(s) >= 0 || (kho.van || {})[s]; });
+        if (!dang.length) { nay.kmLa.push({ chu: tuKhoa, loai: l[1], ung: coBan }); return; }
+        coBan = dang;
+      }
       if (!coBan.length) { nay.ghiChu.push(l[1] + ' ' + tuKhoa + ' (siêu thị không kinh doanh mã này, không tính lỗi)'); return; }
       if (coBan.length > 1) { nay.chuaRo.push({ chu: tuKhoa, loai: l[1], ung: coBan }); return; }
       if (!nay.loi.some(function (x) { return x.muc === l[0] && x.sku === coBan[0]; })) nay.loi.push({ muc: l[0], loai: l[1], sku: coBan[0] });
     }
-    function boTreo() { if (nay && nay.treo) { nay.chuaRo.push({ chu: '', loai: LOI[nay.treo][1], ung: [] }); nay.treo = null; } }
+    function boTreo() { if (nay && nay.treo) { nay.chuaRo.push({ chu: '', loai: LOI[nay.treo][1], ung: [], km: LOI[nay.treo][0] === 'km' }); nay.treo = null; } }
     function boCho() { if (nay) { nay.cho.forEach(function (m) { nay.chuaRo.push({ chu: m.chu, loai: '', ung: [] }); }); nay.cho = []; } }
 
     goc.split(/[\n;,()•]|\.(?=\s|$)|\s[-–+]\s|^\s*[-+*]/m).forEach(function (cau) {
@@ -158,6 +163,11 @@
       if (gio) { nay.gio = gio; if (!nay.store && !nay.ten) chung.gio = gio; }
       nay.chu += (nay.chu ? ', ' : '') + ve.replace(/\s+/g, ' ');
 
+      var tat = false;   // "thiếu hết / toàn bộ / tất cả bảng giá khuyến mãi"
+      if (/(^| )(ctkm|khuyen mai|giam gia)( |$)/.test(noi(tu, 0))) tu = tu.filter(function (x, i) {
+        var a = (tu[i - 1] || {}).n, b = (tu[i + 1] || {}).n, bo1 = x.n === 'het' && (/^(thieu|co|mat)$/.test(a) && b || i > 1 && !b) || x.n === 'toan' && b === 'bo' || x.n === 'bo' && a === 'toan' || x.n === 'tat' && b === 'ca' || x.n === 'ca' && a === 'tat';
+        if (bo1) tat = true; return !bo1;
+      });
       ve = tu.map(function (x) { return x.r; }).join(' ');   // phần còn lại, bỏ tên siêu thị
       // các mốc trong vế: E = tình trạng, S = mã, B = cả thương hiệu
       var moc = [], la = 0, i = 0, laChu = [];
@@ -172,6 +182,11 @@
         if (b) { var so = i > 1 && /^(ma|sku|sp|loai)$/.test(tu[i - 1].n) && /^\d+$/.test(tu[i - 2].n); moc.push({ b: typeof b[1] === 'string' ? skus.filter(function (x) { return bo(x).indexOf(b[1]) >= 0; }) : [].concat.apply([], b[1].map(ma)), chu: tu.slice(i, i + b[0].split(' ').length).map(function (x) { return x.r; }).join(' '), so: so }); i += b[0].split(' ').length; continue; }
         if (!DEM[tu[i].n] && !/^\d+\p{L}{0,2}$/u.test(tu[i].n)) { la++; laChu.push(tu[i].r); } i++;
       }
+      // "không có CTKM trà đào": thiếu bảng giá CTKM của mã đó
+      if (kho.km && moc.some(function (x) { return x.s || x.b; })) moc.forEach(function (x) { if (x.e === 'KM0') x.e = 'giakm'; });
+      if (tat && kho.km && kho.km.length && !moc.some(function (x) { return x.s || x.b; })) moc = moc.filter(function (x) {
+        if (!LOI[x.e] || LOI[x.e][0] !== 'km') return true; kho.km.forEach(function (s) { ghi(x.e, s, [s]); }); return false;
+      });
       // CTKM có / không, mất vị trí: không cần mã
       moc = moc.filter(function (x) {
         if (x.e === 'KM0') nay.km = 'khong'; else if (x.e === 'KM') { nay.km = 'co'; if (x.n) nay.nKm = x.n; } else if (x.e === 'MAT') nay.mat = true; else return true; return false;
@@ -182,7 +197,9 @@
         if (x.s) return ghi(k, x.chu, x.s);
         if (!LOI[k]) return;
         if (x.so) { nay.chuaRo.push({ chu: x.chu, loai: LOI[k][1], ung: cuaLa() ? x.b.filter(ban) : x.b }); return; }
-        x.b.filter(function (s) { return !cuaLa() || ban(s); }).forEach(function (s) { ghi(k, x.chu, [s]); });
+        var nhomMa = x.b.filter(function (s) { return !cuaLa() || ban(s); });
+        if (LOI[k][0] === 'km' && kho.km) { var trongKm = nhomMa.filter(function (s) { return kho.km.indexOf(s) >= 0; }); if (trongKm.length) nhomMa = trongKm; else { nay.kmLa.push({ chu: x.chu, loai: LOI[k][1], ung: [] }); return; } }
+        nhomMa.forEach(function (s) { ghi(k, x.chu, [s]); });
       };
       if (!es.length) {
         var ds = moc.filter(function (x) { return x.s; });
