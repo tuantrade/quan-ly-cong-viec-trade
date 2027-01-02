@@ -483,8 +483,17 @@ function draw() {
 
   // Visit history
   const hist = onlyErr ? vs.filter(v => v['Số lỗi'] > 0) : vs;
+  // Lỗi sale đã sửa: "Có lỗi, đã sửa <ngày>: ...", gộp theo ngày sửa; lỗi chưa sửa nhưng từ 5% trở xuống: ghi nhận, không tính lỗi
+  const ghiLoi = (chu) => {
+    const nhom = new Map();
+    String(chu).split('; ').forEach(x => {
+      const k = x.match(/ \(đã sửa( [\d/]+)?\)$/), dau = k ? 'Có lỗi, đã sửa' + (k[1] || '') : 'Ghi nhận, không tính lỗi';
+      nhom.set(dau, (nhom.get(dau) || []).concat(k ? x.slice(0, k.index) : x));
+    });
+    return [...nhom].map(([dau, ds]) => dau + ': ' + ds.join('; '));
+  };
   const critCell = (c) => ({ cls: 'c', draw: (s, r) => {
-    if (r[c.e] === 0) { s.append('span').attr('class', 'ok-mark').text('✓ Đạt'); if (r[c.k] !== 'Đạt') s.append('span').attr('class', 'sub').text('Ghi nhận, không tính lỗi: ' + r[c.k]); }
+    if (r[c.e] === 0) { s.append('span').attr('class', 'ok-mark').text('✓ Đạt'); if (r[c.k] !== 'Đạt') ghiLoi(r[c.k]).forEach(t => s.append('span').attr('class', 'sub').text(t)); }
     else s.append('span').attr('class', 'err').text('✗ ' + r[c.k]);
     s.append('span').attr('class', 'sub').text(fmtScore(r[c.s]) + '/' + c.max);
   } });
