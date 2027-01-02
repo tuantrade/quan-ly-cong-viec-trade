@@ -74,6 +74,11 @@ html,body{margin:0;background:#f3f9f5;color:#15281c;font-family:var(--font-anthr
 </script>
 </head>
 <body>
+<script>
+// Máy chưa đăng nhập app: vào thẳng bản khách (chỉ xem), làm trước khi vẽ thanh bên
+(function(){ try { var co = false; for (var i = 0; i < localStorage.length; i++) if (/^sb-.*-auth-token/.test(localStorage.key(i))) co = true;
+  if (!co && !/[?&]khach=1/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'khach=1' + location.hash); } catch (e) {} })();
+</script>
 <script src="thanh-ben.js?v=0201"></script>
 <div class="bc-top">
   <div style="display:flex;align-items:center;gap:8px"><img src="logo-tvp.png" alt="Logo Trí Việt Phát" style="width:34px;height:auto"><a href="./#tong-quan">← Về app</a> · <b>Audit trưng bày MT</b> <span class="nho" id="bc-nguon"></span></div>
@@ -543,8 +548,11 @@ dash.onData(draw);
   var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');
   function bao(h){ loi.hidden = false; loi.innerHTML = h; }
   var s = (await sb.auth.getSession()).data.session;
-  var khach = !s && /[?&]khach=1/.test(location.search), ten = 'Khách';   // nút "Khách" ở màn hình đăng nhập: không cần tài khoản, chỉ xem
-  if (!s && !khach) { bao('Bạn chưa đăng nhập. <a href="./">Mở app để đăng nhập</a> rồi quay lại trang này, hoặc <a href="audit-mt.html?khach=1">xem với tư cách khách</a>.'); return; }
+  var coKhach = /[?&]khach=1/.test(location.search), khach = !s, ten = 'Khách';   // chưa đăng nhập: xem luôn với tư cách khách, chỉ xem
+  if (khach !== coKhach) {   // thành viên mở link khách, hoặc phiên đăng nhập hết hạn: về đúng địa chỉ để thanh bên đúng vai
+    var q = location.search.replace(/([?&])khach=1(&|$)/, '$1').replace(/[?&]$/, ''); if (khach) q += (q ? '&' : '?') + 'khach=1';
+    location.replace(location.pathname + q + (window.__hashDau || location.hash)); return;
+  }
   if (khach) document.getElementById('bc-ai').innerHTML = 'Khách · chỉ xem · <a href="./">Đăng nhập</a>';
   else {
   var tv = await sb.from('thanh_vien').select('ho_ten,vai_tro').eq('email', s.user.email.toLowerCase()).maybeSingle();
