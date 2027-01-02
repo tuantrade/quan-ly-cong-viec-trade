@@ -926,10 +926,17 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
 const BRANDS = ['Wil', 'Gungon', 'Guyumi', 'Má Bảy'];
 const MAU_TONG = '#6f8794';   // biểu đồ tổng (theo tháng, theo ngày): màu trung tính, không trùng màu brand
 
+// Tháng đủ: đã có tháng sau trong sổ, hoặc sổ đã tới ngày cuối tháng. Xét trên toàn bộ sổ, không theo bộ lọc hệ thống.
+const thangDu = (m) => {
+  const cuoi = (dash.data('sellin').data || []).reduce((a, r) => (r.ngay > a ? r.ngay : a), '');
+  return m < cuoi.slice(0, 7) || Number(cuoi.slice(8, 10)) === soNgayThang(m);
+};
+const soNgayThang = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).getUTCDate(); };
+
 dash.calc('tong_quan', {
   inputs: ['sellin', 'don_hang'],
   title: 'Tổng quan theo tháng',
-  description: 'Cộng doanh số, chiết khấu, trả lại theo tháng; doanh thu thuần = doanh số − chiết khấu − trả lại; cùng kỳ = cả tháng trước (tháng mới nhất: cùng các ngày 1 đến ngày có dữ liệu cuối của tháng trước).',
+  description: 'Cộng doanh số, chiết khấu, trả lại theo tháng; doanh thu thuần = doanh số − chiết khấu − trả lại; cùng kỳ = cả tháng trước (tháng mới nhất chưa hết tháng: cùng các ngày 1 đến ngày có dữ liệu cuối của tháng trước).',
   fn: (sellin, don_hang) => {
     const n = (x) => Number(x) || 0;
     const sum = (rs, f) => rs.reduce((a, r) => a + f(r), 0);
@@ -940,7 +947,7 @@ dash.calc('tong_quan', {
       const rs = sellin.filter((r) => r.thang === m);
       const days = rs.map((r) => r.ngay).sort();
       const ngay_dau = days[0], ngay_cuoi = days[days.length - 1];
-      const full = m !== months[months.length - 1];
+      const full = thangDu(m);
       const prev = sellin.filter((r) => r.thang === prevOf(m) && (full || r.ngay.slice(8) <= ngay_cuoi.slice(8)));
       const don = don_hang.filter((r) => r.thang === m);
       const t = sum(rs, thuan), ds = sum(rs, (r) => n(r.doanh_so)), tl = sum(rs, (r) => n(r.tra_lai));
@@ -958,7 +965,7 @@ dash.calc('tong_quan', {
 dash.calc('he_thong', {
   inputs: ['sellin', 'don_hang'],
   title: 'Theo hệ thống',
-  description: 'Doanh thu thuần theo tháng × hệ thống, chia theo brand; tỷ trọng trên tổng tháng; so với tháng trước (tháng mới nhất: cùng các ngày); số đơn và số điểm nhận hàng đếm không trùng.',
+  description: 'Doanh thu thuần theo tháng × hệ thống, chia theo brand; tỷ trọng trên tổng tháng; so với tháng trước (tháng mới nhất chưa hết tháng: cùng các ngày); số đơn và số điểm nhận hàng đếm không trùng.',
   fn: (sellin, don_hang) => {
     const n = (x) => Number(x) || 0;
     const thuan = (r) => n(r.doanh_so) - n(r.chiet_khau) - n(r.tra_lai);
@@ -967,7 +974,7 @@ dash.calc('he_thong', {
     const out = [], months = [...new Set(sellin.map((r) => r.thang))].sort();
     for (const m of months) {
       const rs = sellin.filter((r) => r.thang === m);
-      const last = rs.map((r) => r.ngay).sort().pop().slice(8), full = m !== months[months.length - 1];
+      const last = rs.map((r) => r.ngay).sort().pop().slice(8), full = thangDu(m);
       const total = rs.reduce((a, r) => a + thuan(r), 0);
       const prevRows = sellin.filter((r) => r.thang === prevOf(m) && (full || r.ngay.slice(8) <= last));
       for (const h of [...new Set(rs.map((r) => r.he_thong))]) {
@@ -987,7 +994,7 @@ dash.calc('he_thong', {
 dash.calc('brand', {
   inputs: ['sellin'],
   title: 'Theo brand',
-  description: 'Doanh thu thuần theo tháng × brand, tỷ trọng, so với tháng trước (tháng mới nhất: cùng các ngày), số hệ thống và số SKU có doanh số bán.',
+  description: 'Doanh thu thuần theo tháng × brand, tỷ trọng, so với tháng trước (tháng mới nhất chưa hết tháng: cùng các ngày), số hệ thống và số SKU có doanh số bán.',
   fn: (sellin) => {
     const n = (x) => Number(x) || 0;
     const thuan = (r) => n(r.doanh_so) - n(r.chiet_khau) - n(r.tra_lai);
@@ -995,7 +1002,7 @@ dash.calc('brand', {
     const out = [], months = [...new Set(sellin.map((r) => r.thang))].sort();
     for (const m of months) {
       const rs = sellin.filter((r) => r.thang === m);
-      const last = rs.map((r) => r.ngay).sort().pop().slice(8), full = m !== months[months.length - 1];
+      const last = rs.map((r) => r.ngay).sort().pop().slice(8), full = thangDu(m);
       const total = rs.reduce((a, r) => a + thuan(r), 0);
       for (const b of ['Wil', 'Gungon', 'Guyumi', 'Má Bảy', 'Không theo brand']) {
         const br = rs.filter((r) => r.brand === b);
@@ -1189,7 +1196,7 @@ function drawSku() {
   const prevMap = new Map();
   if (si.status === 'ok' && skuThang && skuThang !== 'ca-nam') {   // cả năm: chưa có năm trước để so
     const thangs = [...theoThang(si.data, thangSi).keys()].sort();
-    const ngayCuoi = skuThang === thangs[thangs.length - 1] ? dongThang(si.data, thangSi, skuThang).map((r) => r.ngay).sort().pop().slice(8, 10) : '99';
+    const ngayCuoi = skuThang === thangs[thangs.length - 1] && !thangDu(skuThang) ? dongThang(si.data, thangSi, skuThang).map((r) => r.ngay).sort().pop().slice(8, 10) : '99';
     const pm = prevOf(skuThang), chD = dash.data('sellin_ch');
     let prevRaw;
     if (ht && skuCh.value && chD.status === 'ok') prevRaw = dongThang(chD.data, thangCh, pm).filter((r) => r.he_thong === ht && tenCh(r.diem_nhan) === skuCh.value);
@@ -1242,7 +1249,7 @@ function drawCh() {
   }
   // So với tháng trước: cùng các ngày nếu tháng đang xem là tháng mới nhất (chưa hết tháng)
   const thangs = si.status === 'ok' ? [...theoThang(si.data, thangSi).keys()].sort() : [];
-  const ngayCuoi = thangs.length && skuThang === thangs[thangs.length - 1] ? dongThang(si.data, thangSi, skuThang).map((r) => r.ngay).sort().pop().slice(8, 10) : '99';
+  const ngayCuoi = thangs.length && skuThang === thangs[thangs.length - 1] && !thangDu(skuThang) ? dongThang(si.data, thangSi, skuThang).map((r) => r.ngay).sort().pop().slice(8, 10) : '99';
   const pm = skuThang === 'ca-nam' ? '' : prevOf(skuThang), truoc = new Map();
   (pm ? dongThang(ch.data, thangCh, pm) : []).filter((r) => hopLoc(r.he_thong) && trong(r) && String(r.ngay).slice(8, 10) <= ngayCuoi)
     .forEach((r) => { const k = r.he_thong + '|' + tenCh(r.diem_nhan); truoc.set(k, (truoc.get(k) || 0) + thuanR(r)); });
@@ -1567,7 +1574,7 @@ function drawSellIn() {
   mark(setText('k-don', vi(r.so_don)), 'tong_quan', 'so_don', w);
   mark(setText('k-diem', vi(r.so_diem)), 'tong_quan', 'so_diem', w);
   const ky = `${Number(r.ngay_dau.slice(8))}–${Number(r.ngay_cuoi.slice(8))}/${Number(m.slice(5))}`;
-  const kyTruoc = `${Number(r.ngay_dau.slice(8))}–${Number(r.ngay_cuoi.slice(8))}/${Number(prevOf(m).slice(5))}`;
+  const kyTruoc = `${Number(r.ngay_dau.slice(8))}–${Math.min(Number(r.ngay_cuoi.slice(8)), soNgayThang(prevOf(m)))}/${Number(prevOf(m).slice(5))}`;
   const sub = document.getElementById('k-thuan-sub'); sub.replaceChildren();
   if (r.tang_truong == null) sub.textContent = `Ngày ${ky}. Chưa có dữ liệu tháng trước để so sánh`;
   else { const s = document.createElement('span'); s.className = r.tang_truong >= 0 ? 'sv-up' : 'sv-down'; s.textContent = sgn(r.tang_truong); mark(s, 'tong_quan', 'tang_truong', w); sub.append(s, r.so_sanh_ca_thang ? ` so với ${thangLabel(prevOf(m)).toLowerCase()}` : ` so với ngày ${kyTruoc}`); }
