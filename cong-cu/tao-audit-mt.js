@@ -78,22 +78,28 @@ const BO_MAY = `<script>
 
 // Phép chấm scored_visits trong audit-mt.html đã sửa để dùng dmTheoNgay (danh mục theo ngày): ghép lại từ bản xuất mới thì phải giữ phần đó.
 const NAP = `<script src="audit-doc-tin.js?v=2912d"></script>
-<script src="audit-dien-phieu.js?v=2912g"></script>
+<script src="audit-dien-phieu.js?v=0201"></script>
 <script>
 (async function(){
   var CFG = window.CAU_HINH || {}, sb = window.supabase.createClient(CFG.url, CFG.khoa), loi = document.getElementById('bc-loi');
   function bao(h){ loi.hidden = false; loi.innerHTML = h; }
   var s = (await sb.auth.getSession()).data.session;
-  if (!s) { bao('Bạn chưa đăng nhập. <a href="./">Mở app để đăng nhập</a> rồi quay lại trang này.'); return; }
+  var khach = !s && /[?&]khach=1/.test(location.search), ten = 'Khách';   // nút "Khách" ở màn hình đăng nhập: không cần tài khoản, chỉ xem
+  if (!s && !khach) { bao('Bạn chưa đăng nhập. <a href="./">Mở app để đăng nhập</a> rồi quay lại trang này, hoặc <a href="audit-mt.html?khach=1">xem với tư cách khách</a>.'); return; }
+  if (khach) document.getElementById('bc-ai').innerHTML = 'Khách · chỉ xem · <a href="./">Đăng nhập</a>';
+  else {
   var tv = await sb.from('thanh_vien').select('ho_ten,vai_tro').eq('email', s.user.email.toLowerCase()).maybeSingle();
   if (tv.error || !tv.data) { bao('Email ' + s.user.email + ' chưa có trong danh sách thành viên của app.'); return; }
-  document.getElementById('bc-ai').textContent = tv.data.ho_ten || s.user.email;
+  khach = tv.data.vai_tro === 'khach'; ten = tv.data.ho_ten || s.user.email;
+  document.getElementById('bc-ai').textContent = ten + (khach ? ' · Khách (chỉ xem)' : '');
+  }
+  if (khach && window.thanhBen && thanhBen.khach) thanhBen.khach();
   var r = await sb.from('tai_lieu_noi_bo').select('du_lieu,luc').eq('khoa', 'audit_trung_bay_mt').maybeSingle();
   if (r.error) { bao('Không tải được số audit: ' + r.error.message); return; }
-  if (!r.data) { bao(tv.data.vai_tro === 'khach' ? 'Trang Audit chỉ dành cho thành viên, tài khoản khách không xem được.' : 'Chưa có số audit trên hệ thống.'); return; }
+  if (!r.data) { bao('Chưa có số audit trên hệ thống.'); return; }
   var d = r.data.du_lieu || {};
   document.getElementById('bc-nguon').textContent = d.den_ngay ? '· số audit đến ' + d.den_ngay : '';
-  window.__moDienAudit(sb, tv.data.ho_ten || s.user.email, d);
+  window.__moDienAudit(sb, ten, d, khach);
 })();
 </script>`;
 

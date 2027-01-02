@@ -199,7 +199,12 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
   (async function(){
     var s = (await sb.auth.getSession()).data.session, loi = document.getElementById('bc-loi');
     var khachAnDanh = !s && /[?&]khach=1/.test(location.search);   // nút "Khách" ở màn hình đăng nhập: không cần tài khoản
+    var anBaseline = function(){
+      document.documentElement.classList.add('bc-khach'); window.BC.khongBaseline = true;   // khách không xem Baseline
+      if (window.thanhBen && thanhBen.khach) thanhBen.khach(); if (location.hash === '#baseline' && window.showPage) showPage('sell-in');
+    };
     if (khachAnDanh) {
+      anBaseline();
       laKhach = true; nguoiXem = 'khach-an-danh';
       document.getElementById('bc-ai').innerHTML = 'Khách · chỉ xem báo cáo · <a href="./">Đăng nhập</a>';
       await taiHet(); return;
@@ -208,7 +213,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
     var x = await sb.rpc('duoc_xem');
     if (x.error || !x.data) { loi.hidden = false; loi.textContent = 'Email ' + s.user.email + ' chưa có trong danh sách thành viên của app.'; return; }
     var tv = await sb.from('thanh_vien').select('ho_ten,vai_tro').eq('email', s.user.email.toLowerCase()).maybeSingle();
-    laKhach = !!(tv.data && tv.data.vai_tro === 'khach');
+    laKhach = !!(tv.data && tv.data.vai_tro === 'khach'); if (laKhach) anBaseline();
     nguoiXem = s.user.email.toLowerCase() + (laKhach ? '#khach' : '');   // mỗi tài khoản một bản lưu riêng
     document.getElementById('bc-ai').textContent = ((tv.data && tv.data.ho_ten) || s.user.email) + (laKhach ? ' · Khách (chỉ xem; không có giá vốn, lãi gộp)' : '');
     await taiHet();

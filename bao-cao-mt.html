@@ -248,7 +248,12 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
   (async function(){
     var s = (await sb.auth.getSession()).data.session, loi = document.getElementById('bc-loi');
     var khachAnDanh = !s && /[?&]khach=1/.test(location.search);   // nút "Khách" ở màn hình đăng nhập: không cần tài khoản
+    var anBaseline = function(){
+      document.documentElement.classList.add('bc-khach'); window.BC.khongBaseline = true;   // khách không xem Baseline
+      if (window.thanhBen && thanhBen.khach) thanhBen.khach(); if (location.hash === '#baseline' && window.showPage) showPage('sell-in');
+    };
     if (khachAnDanh) {
+      anBaseline();
       laKhach = true; nguoiXem = 'khach-an-danh';
       document.getElementById('bc-ai').innerHTML = 'Khách · chỉ xem báo cáo · <a href="./">Đăng nhập</a>';
       await taiHet(); return;
@@ -257,7 +262,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
     var x = await sb.rpc('duoc_xem');
     if (x.error || !x.data) { loi.hidden = false; loi.textContent = 'Email ' + s.user.email + ' chưa có trong danh sách thành viên của app.'; return; }
     var tv = await sb.from('thanh_vien').select('ho_ten,vai_tro').eq('email', s.user.email.toLowerCase()).maybeSingle();
-    laKhach = !!(tv.data && tv.data.vai_tro === 'khach');
+    laKhach = !!(tv.data && tv.data.vai_tro === 'khach'); if (laKhach) anBaseline();
     window.BC.thanhVien = !laKhach; window.BC.ten = (tv.data && tv.data.ho_ten) || s.user.email; if (window.taiGhiChu) window.taiGhiChu();
     nguoiXem = s.user.email.toLowerCase() + (laKhach ? '#khach' : '');   // mỗi tài khoản một bản lưu riêng
     document.getElementById('bc-ai').textContent = ((tv.data && tv.data.ho_ten) || s.user.email) + (laKhach ? ' · Khách (chỉ xem; không có giá vốn, lãi gộp)' : '');
@@ -320,6 +325,7 @@ button.ss-tag{cursor:pointer}button.ss-tag.chon{outline:2px solid currentColor;o
 .sv-tabs{display:flex;flex-wrap:wrap;gap:var(--cds-gap-xs);border-bottom:1px solid var(--color-border-line)}
 .sv-tab{all:unset;cursor:pointer;padding:var(--cds-pad-sm) var(--cds-pad-md);font-family:var(--font-anthropic-sans);font-size:var(--cds-font-size-body);color:var(--color-fg-muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .sv-tab[aria-selected=true]{color:var(--color-fg);border-bottom-color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.bc-khach #tab-baseline,.bc-khach #baseline{display:none!important}
 .sv-tab:focus-visible{outline:2px solid var(--color-fg);outline-offset:-2px}
 .sv-page{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
 .sv-page[hidden]{display:none}
@@ -2338,6 +2344,7 @@ function veSSChart(el, ds, chon, kyTen) {
 
 // ---------- tabs
 function showPage(id) {
+  if (id === 'baseline' && window.BC && window.BC.khongBaseline) id = 'sell-in';   // khách không xem Baseline
   document.querySelectorAll('.sv-page').forEach((p) => { p.hidden = p.id !== id; });
   document.querySelector('.sv-loc-chung').hidden = id === 'sell-out';
   document.getElementById('ca-nam').hidden = id !== 'sell-in';   // tổng cả năm chỉ thuộc trang Sell-in   // Sell-out có ô chọn hệ thống riêng: ẩn ô hệ thống chung, ô riêng không bị khóa theo ô chung

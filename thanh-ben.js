@@ -146,10 +146,12 @@
         g.muc.map(function (m) {
           // Mục báo cáo: mở trong app (#bc-...), trừ khi đang ở chính trang bao-cao-mt.html mở riêng
           var t = m.trang, v = m.v, href;
-          if (t === 'bao-cao' && TRANG !== 'bao-cao') { t = 'app'; v = 'bc-' + m.v; }
+          if (laKhachAnDanh && v === 'baseline') return '';   // khách không xem Baseline
+          if (t === 'bao-cao' && TRANG !== 'bao-cao' && !laKhachAnDanh) { t = 'app'; v = 'bc-' + m.v; }
           if (t === TRANG && v) href = '#' + v;            // mục cùng trang: chỉ đổi phần #, không tải lại trang
           else if (t === 'app') href = './#' + v;
           else href = m.href;
+          if (laKhachAnDanh && t !== TRANG && t !== 'app') href = href.replace('.html', '.html?khach=1');   // giữ tư cách khách khi sang trang khác
           return '<a class="tb-muc" href="' + href + '" data-trang="' + t + '" data-muc="' + v + '"' + (t === 'app' ? ' data-v="' + v + '"' : '') + '>' + icon(m.ic) + '<span>' + m.ten + '</span></a>';
         }).join('');
     }).join('') + '</nav>';
@@ -173,7 +175,10 @@
   window.addEventListener('hashchange', capNhat);
   if (TRANG !== 'app') document.body.classList.add('co-thanh-ben');   // app bật thanh sau khi đăng nhập
   capNhat();
-  window.thanhBen = { capNhat: capNhat, so: function (muc, n) {   // số việc cần chú ý cạnh tên mục
+  window.thanhBen = { capNhat: capNhat,
+    khach: function (co) {   // tài khoản khách: ẩn mục Baseline
+      document.querySelectorAll('#thanhBen a[data-muc="baseline"],#thanhBen a[data-muc="bc-baseline"]').forEach(function (a) { a.hidden = co !== false; }); },
+    so: function (muc, n) {   // số việc cần chú ý cạnh tên mục
       var a = document.querySelector('#thanhBen a[data-muc="' + muc + '"]'); if (!a) return; var s = a.querySelector('.tb-so');
       if (!n) { if (s) s.remove(); return; } if (!s) { s = document.createElement('span'); s.className = 'tb-so'; a.appendChild(s); } s.textContent = n; s.title = n + ' việc của bạn cần làm ngay'; },
     hien: function (co) { document.body.classList.toggle('co-thanh-ben', !!co); if (!co) dong(); } };

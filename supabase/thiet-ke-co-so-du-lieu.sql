@@ -1151,7 +1151,7 @@ begin
     execute format('grant select on public.%I to anon', bang);
   end loop;
   drop policy if exists "khach_an_danh_xem" on public.bo_so_tinh_san;
-  create policy "khach_an_danh_xem" on public.bo_so_tinh_san for select to anon using (bo_so in ('baseline', 'baseline_wil', 'kiem_ton_ctv', 'winmart_ban'));
+  create policy "khach_an_danh_xem" on public.bo_so_tinh_san for select to anon using (bo_so in ('kiem_ton_ctv', 'winmart_ban'));
   grant select on public.bo_so_tinh_san to anon;
 end $$;
 grant select on public.ds_coop_sku, public.ds_emart_tuan, public.dong_bo_so_ban to anon;
@@ -1168,6 +1168,7 @@ grant select on public.gia_ban_cong_khai to anon, authenticated;
 --     execute format('drop policy if exists "khach_an_danh_xem" on public.%I', bang);
 --   end loop; end $$;
 -- revoke select on public.gia_ban_cong_khai from anon;
+-- drop policy if exists "khach_an_danh_xem" on public.tai_lieu_noi_bo; revoke select on public.tai_lieu_noi_bo from anon;
 
 -- ---------------------------------------------------------------------
 -- TRẠNG THÁI CHƯƠNG TRÌNH TRONG LỊCH POST (quy trình: Trade lên CTKM -> trình ký -> CEO duyệt -> KAM đăng ký -> siêu thị duyệt)
@@ -1452,3 +1453,24 @@ update public.trang_thai_nguon set so_dong = (select count(*) from public.nguon_
 alter table public.trang_thai_lp drop constraint if exists trang_thai_lp_trang_thai_check;
 alter table public.trang_thai_lp add constraint trang_thai_lp_trang_thai_check
   check (trang_thai in ('dang_soan', 'cho_ceo', 'ceo_duyet', 'da_dang_ky', 'st_duyet', 'da_bao_cao', 'st_tu_choi'));
+
+-- =====================================================================
+-- KHÁCH XEM AUDIT TRƯNG BÀY, KHÔNG XEM BASELINE (theo yêu cầu chủ app, 02/01/2027)
+-- 1) Audit: khách (có hoặc không có tài khoản) chỉ ĐỌC được khóa audit_trung_bay_mt và audit_tb:...;
+--    tài liệu nội bộ khác (hạn mức tự quyết...) vẫn đóng. Không có quyền thêm, sửa, xóa.
+-- 2) Baseline: bộ số baseline, baseline_wil chỉ quản lý / thành viên đọc.
+-- =====================================================================
+drop policy if exists "khach_an_danh_xem" on public.tai_lieu_noi_bo;
+drop policy if exists "khach_xem_audit" on public.tai_lieu_noi_bo;
+create policy "khach_an_danh_xem" on public.tai_lieu_noi_bo for select to anon
+  using (khoa = 'audit_trung_bay_mt' or starts_with(khoa, 'audit_tb:'));
+create policy "khach_xem_audit" on public.tai_lieu_noi_bo for select to authenticated
+  using ((khoa = 'audit_trung_bay_mt' or starts_with(khoa, 'audit_tb:')) and (select public.duoc_xem()));
+revoke insert, update, delete, truncate on public.tai_lieu_noi_bo from anon;
+grant select on public.tai_lieu_noi_bo to anon;
+
+drop policy if exists "khach_an_danh_xem" on public.bo_so_tinh_san;
+create policy "khach_an_danh_xem" on public.bo_so_tinh_san for select to anon using (bo_so in ('kiem_ton_ctv', 'winmart_ban'));
+drop policy if exists "thanh_vien_xem" on public.bo_so_tinh_san;
+create policy "thanh_vien_xem" on public.bo_so_tinh_san for select to authenticated
+  using ((select public.la_thanh_vien()) or (bo_so not in ('baseline', 'baseline_wil') and (select public.duoc_xem())));
